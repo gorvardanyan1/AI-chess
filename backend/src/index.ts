@@ -3,6 +3,7 @@ import { createServer } from 'http';
 import { Server as SocketServer } from 'socket.io';
 import cors from 'cors';
 import { config } from './config/env';
+import { database } from './config/database';
 import { SocketService } from './services/socket.service';
 import { errorHandler, notFoundHandler } from './middleware/error.middleware';
 import {
@@ -11,6 +12,9 @@ import {
   InterServerEvents,
   SocketData,
 } from './types/socket.types';
+import authRoutes from './infrastructure/http/routes/auth.routes';
+import usersRoutes from './infrastructure/http/routes/users.routes';
+import settingsRoutes from './infrastructure/http/routes/settings.routes';
 
 class App {
   private app: Application;
@@ -53,14 +57,17 @@ class App {
   }
 
   private setupRoutes(): void {
+    // Health check route
     this.app.get('/health', (_req, res) => {
       res.json({
         success: true,
         message: 'Server is running',
         connectedUsers: this.socketService.getConnectedUsersCount(),
+        database: database.isConnected() ? 'connected' : 'disconnected',
       });
     });
 
+    // Root route
     this.app.get('/', (_req, res) => {
       res.json({
         success: true,
@@ -68,6 +75,11 @@ class App {
         version: '1.0.0',
       });
     });
+
+    // API routes
+    this.app.use('/api/auth', authRoutes);
+    this.app.use('/api/users', usersRoutes);
+    this.app.use('/api/settings', settingsRoutes);
   }
 
   private setupSocketIO(): void {
@@ -79,9 +91,14 @@ class App {
     this.app.use(errorHandler);
   }
 
-  public start(): void {
-    this.server.listen(config.port, () => {
-      console.log(`
+  public async start(): Promise<void> {
+    try {
+      // Connect to database first
+      await database.connect();
+
+      // Then start the server
+      this.server.listen(config.port, () => {
+        console.log(`
 ╔═══════════════════════════════════════╗
 ║   AI Chess Backend Server Started     ║
 ╠═══════════════════════════════════════╣
@@ -89,10 +106,14 @@ class App {
 ║ Port:        ${config.port.toString().padEnd(23)} ║
 ║ CORS Origin: ${config.corsOrigin.padEnd(23)} ║
 ╚═══════════════════════════════════════╝
-      `);
-    });
+        `);
+      });
+    } catch (error) {
+      console.error('Failed to start server:', error);
+      process.exit(1);
+    }
   }
 }
 
 const app = new App();
-app.start();
+void app.start();

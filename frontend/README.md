@@ -1,16 +1,24 @@
 # AI Chess Frontend
 
-React application with TypeScript, Vite, and Vitest for testing.
+Modern, responsive admin panel and real-time chess platform built with React, TypeScript, and Vite.
 
 ## Features
 
+### Admin Panel
+- **Authentication:** Secure login/registration with JWT
+- **Dashboard:** Platform statistics and system health monitoring
+- **User Management:** CRUD operations, role management, pagination
+- **Site Settings:** Configuration for access control, game limits, AI difficulty
+
+### Technical Stack
 - React 18 with TypeScript
 - Vite for fast development and building
+- React Router v7 for navigation
 - Vitest for unit testing
 - Socket.IO client for real-time communication
+- CSS Modules for component styling
+- Lucide React for icons
 - Custom React hooks
-- Component-based architecture
-- Path aliases for clean imports
 - ESLint for code quality
 
 ## Project Structure

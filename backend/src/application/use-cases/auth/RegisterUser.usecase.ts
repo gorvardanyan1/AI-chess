@@ -1,0 +1,68 @@
+import { User, UserRole } from '../../../domain/entities/User.entity';
+import { IUserRepository } from '../../../domain/repositories/IUserRepository';
+import { PasswordService } from '../../services/password.service';
+import { JwtService } from '../../services/jwt.service';
+import { RegisterDTO, AuthResponseDTO } from '../../dto/auth.dto';
+
+export class RegisterUserUseCase {
+  constructor(private userRepository: IUserRepository) {}
+
+  async execute(dto: RegisterDTO): Promise<AuthResponseDTO> {
+    // Validate password strength
+    const passwordValidation = PasswordService.validate(dto.password);
+    if (!passwordValidation.valid) {
+      throw new Error(passwordValidation.errors.join(', '));
+    }
+
+    // Check if user already exists
+    const existingUser = await this.userRepository.exists(dto.email, dto.username);
+    if (existingUser) {
+      throw new Error('User with this email or username already exists');
+    }
+
+    // Hash password
+    const hashedPassword = await PasswordService.hash(dto.password);
+
+    // Create user entity
+    const user = User.create({
+      username: dto.username,
+      email: dto.email,
+      password: hashedPassword,
+      role: UserRole.USER,
+      rating: 1200,
+      gamesPlayed: 0,
+      gamesWon: 0,
+      gamesLost: 0,
+      gamesDrawn: 0,
+      isActive: true,
+      isEmailVerified: false,
+    });
+
+    // Save user
+    const savedUser = await this.userRepository.create(user);
+
+    // Generate tokens
+    const payload = {
+      userId: savedUser.id!,
+      email: savedUser.email,
+      role: savedUser.role,
+    };
+
+    const accessToken = JwtService.generateAccessToken(payload);
+    const refreshToken = JwtService.generateRefreshToken(payload);
+
+    return {
+      user: {
+        id: savedUser.id!,
+        username: savedUser.username,
+        email: savedUser.email,
+        role: savedUser.role,
+        rating: savedUser.rating,
+        isActive: savedUser.isActive,
+        isEmailVerified: savedUser.isEmailVerified,
+      },
+      accessToken,
+      refreshToken,
+    };
+  }
+}
