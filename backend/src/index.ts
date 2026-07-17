@@ -1,0 +1,98 @@
+import express, { Application } from 'express';
+import { createServer } from 'http';
+import { Server as SocketServer } from 'socket.io';
+import cors from 'cors';
+import { config } from './config/env';
+import { SocketService } from './services/socket.service';
+import { errorHandler, notFoundHandler } from './middleware/error.middleware';
+import {
+  ServerToClientEvents,
+  ClientToServerEvents,
+  InterServerEvents,
+  SocketData,
+} from './types/socket.types';
+
+class App {
+  private app: Application;
+  private server: ReturnType<typeof createServer>;
+  private io: SocketServer<
+    ClientToServerEvents,
+    ServerToClientEvents,
+    InterServerEvents,
+    SocketData
+  >;
+  private socketService: SocketService;
+
+  constructor() {
+    this.app = express();
+    this.server = createServer(this.app);
+    this.io = new SocketServer(this.server, {
+      cors: {
+        origin: config.corsOrigin,
+        methods: ['GET', 'POST'],
+        credentials: true,
+      },
+    });
+    this.socketService = new SocketService(this.io);
+
+    this.setupMiddleware();
+    this.setupRoutes();
+    this.setupSocketIO();
+    this.setupErrorHandling();
+  }
+
+  private setupMiddleware(): void {
+    this.app.use(
+      cors({
+        origin: config.corsOrigin,
+        credentials: true,
+      })
+    );
+    this.app.use(express.json());
+    this.app.use(express.urlencoded({ extended: true }));
+  }
+
+  private setupRoutes(): void {
+    this.app.get('/health', (_req, res) => {
+      res.json({
+        success: true,
+        message: 'Server is running',
+        connectedUsers: this.socketService.getConnectedUsersCount(),
+      });
+    });
+
+    this.app.get('/', (_req, res) => {
+      res.json({
+        success: true,
+        message: 'AI Chess Backend API',
+        version: '1.0.0',
+      });
+    });
+  }
+
+  private setupSocketIO(): void {
+    this.socketService.initialize();
+  }
+
+  private setupErrorHandling(): void {
+    this.app.use(notFoundHandler);
+    this.app.use(errorHandler);
+  }
+
+  public start(): void {
+    this.server.listen(config.port, () => {
+      console.log(`
+╔═══════════════════════════════════════╗
+║   AI Chess Backend Server Started     ║
+╠═══════════════════════════════════════╣
+║ Environment: ${config.nodeEnv.padEnd(23)} ║
+║ Port:        ${config.port.toString().padEnd(23)} ║
+║ CORS Origin: ${config.corsOrigin.padEnd(23)} ║
+╚═══════════════════════════════════════╝
+      `);
+    });
+  }
+}
+
+const app = new App();
+app.start();
