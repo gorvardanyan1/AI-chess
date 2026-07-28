@@ -2,9 +2,12 @@ import { Request, Response } from 'express';
 import { RegisterUserUseCase } from '../../../application/use-cases/auth/RegisterUser.usecase';
 import { LoginUserUseCase } from '../../../application/use-cases/auth/LoginUser.usecase';
 import { RefreshTokenUseCase } from '../../../application/use-cases/auth/RefreshToken.usecase';
+import { ChangePasswordUseCase } from '../../../application/use-cases/auth/ChangePassword.usecase';
 import { UserRepository } from '../../database/repositories/UserRepository';
+import { SiteSettingsRepository } from '../../database/repositories/SiteSettingsRepository';
 
 const userRepository = new UserRepository();
+const settingsRepository = new SiteSettingsRepository();
 
 export class AuthController {
   static async register(req: Request, res: Response): Promise<void> {
@@ -19,7 +22,7 @@ export class AuthController {
         return;
       }
 
-      const useCase = new RegisterUserUseCase(userRepository);
+      const useCase = new RegisterUserUseCase(userRepository, settingsRepository);
       const result = await useCase.execute({ username, email, password });
 
       res.status(201).json({
@@ -87,6 +90,41 @@ export class AuthController {
       res.status(401).json({
         success: false,
         message: error instanceof Error ? error.message : 'Token refresh failed',
+      });
+    }
+  }
+
+  static async changePassword(req: Request, res: Response): Promise<void> {
+    try {
+      if (!req.user) {
+        res.status(401).json({
+          success: false,
+          message: 'Not authenticated',
+        });
+        return;
+      }
+
+      const { oldPassword, newPassword } = req.body;
+
+      if (!oldPassword || !newPassword) {
+        res.status(400).json({
+          success: false,
+          message: 'Current password and new password are required',
+        });
+        return;
+      }
+
+      const useCase = new ChangePasswordUseCase(userRepository);
+      await useCase.execute(req.user.userId, { oldPassword, newPassword });
+
+      res.status(200).json({
+        success: true,
+        message: 'Password changed successfully',
+      });
+    } catch (error) {
+      res.status(400).json({
+        success: false,
+        message: error instanceof Error ? error.message : 'Failed to change password',
       });
     }
   }

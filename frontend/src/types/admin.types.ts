@@ -65,3 +65,9 @@ export interface PaginatedResponse<T> {
   limit: number;
   totalPages: number;
 }
+
+export interface PublicStats {
+  totalPlayers: number;
+  totalGames: number;
+  gamesInProgress: number;
+}

@@ -44,12 +44,15 @@ export class UserRepository implements IUserRepository {
   }
 
   async findById(id: string): Promise<User | null> {
-    const model = await UserModel.findById(id);
+    // Password hash included: callers commonly pass the loaded entity to
+    // update(), which persists every field including password.
+    const model = await UserModel.findById(id).select('+password');
     return model ? this.toDomain(model) : null;
   }
 
   async findByEmail(email: string): Promise<User | null> {
-    const model = await UserModel.findOne({ email });
+    // Password hash is required by LoginUserUseCase to verify credentials.
+    const model = await UserModel.findOne({ email }).select('+password');
     return model ? this.toDomain(model) : null;
   }
 
@@ -84,6 +87,21 @@ export class UserRepository implements IUserRepository {
     };
   }
 
+  async countActiveSince(since: Date): Promise<number> {
+    return UserModel.countDocuments({ isActive: true, lastLoginAt: { $gte: since } });
+  }
+
+  async countCreatedSince(since: Date): Promise<number> {
+    return UserModel.countDocuments({ createdAt: { $gte: since } });
+  }
+
+  async averageRating(): Promise<number> {
+    const [result] = await UserModel.aggregate<{ avg: number }>([
+      { $group: { _id: null, avg: { $avg: '$rating' } } },
+    ]);
+    return result ? Math.round(result.avg) : 0;
+  }
+
   async update(user: User): Promise<User> {
     const model = await UserModel.findByIdAndUpdate(
       user.id,
@@ -101,7 +119,7 @@ export class UserRepository implements IUserRepository {
         isEmailVerified: user.isEmailVerified,
         lastLoginAt: user.lastLoginAt,
       },
-      { new: true }
+      { returnDocument: 'after' }
     );
 
     if (!model) {

@@ -3,11 +3,31 @@ import { GetAllUsersUseCase } from '../../../application/use-cases/user/GetAllUs
 import { GetUserByIdUseCase } from '../../../application/use-cases/user/GetUserById.usecase';
 import { UpdateUserUseCase } from '../../../application/use-cases/user/UpdateUser.usecase';
 import { DeleteUserUseCase } from '../../../application/use-cases/user/DeleteUser.usecase';
+import { GetDashboardStatsUseCase } from '../../../application/use-cases/user/GetDashboardStats.usecase';
 import { UserRepository } from '../../database/repositories/UserRepository';
+import { GameRepository } from '../../database/repositories/GameRepository';
 
 const userRepository = new UserRepository();
+const gameRepository = new GameRepository();
 
 export class UsersController {
+  static async getDashboardStats(_req: Request, res: Response): Promise<void> {
+    try {
+      const useCase = new GetDashboardStatsUseCase(userRepository, gameRepository);
+      const result = await useCase.execute();
+
+      res.status(200).json({
+        success: true,
+        data: result,
+      });
+    } catch (error) {
+      res.status(500).json({
+        success: false,
+        message: 'Failed to fetch dashboard stats',
+      });
+    }
+  }
+
   static async getAll(req: Request, res: Response): Promise<void> {
     try {
       const page = parseInt(req.query.page as string) || 1;

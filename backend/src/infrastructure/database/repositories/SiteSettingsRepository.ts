@@ -53,7 +53,7 @@ export class SiteSettingsRepository implements ISiteSettingsRepository {
         defaultTimeControl: settings.defaultTimeControl,
         aiDifficulty: settings.aiDifficulty,
       },
-      { new: true }
+      { returnDocument: 'after' }
     );
 
     if (!model) {
@@ -64,7 +64,7 @@ export class SiteSettingsRepository implements ISiteSettingsRepository {
   }
 
   async getOrCreateDefault(): Promise<SiteSettings> {
-    let existing = await this.findFirst();
+    const existing = await this.findFirst();
     if (existing) {
       return existing;
     }

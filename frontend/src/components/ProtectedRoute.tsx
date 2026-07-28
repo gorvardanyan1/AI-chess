@@ -1,5 +1,7 @@
 import { Navigate } from 'react-router-dom';
+import { Loader2, ShieldAlert } from 'lucide-react';
 import { useAuth } from '../context/AuthContext';
+import { AnimatedBackground } from './AnimatedBackground';
 
 interface ProtectedRouteProps {
   children: React.ReactNode;
@@ -11,16 +13,12 @@ export function ProtectedRoute({ children, requireAdmin = false }: ProtectedRout
 
   if (isLoading) {
     return (
-      <div style={{
-        minHeight: '100vh',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        background: 'var(--obsidian)',
-        color: 'var(--pearl)',
-        fontFamily: 'var(--font-body)'
-      }}>
-        Loading...
+      <div className="relative min-h-screen flex items-center justify-center bg-ink-950 text-ink-200">
+        <AnimatedBackground />
+        <div className="flex items-center gap-3">
+          <Loader2 className="w-5 h-5 animate-spin text-accent-400" />
+          Loading...
+        </div>
       </div>
     );
   }
@@ -31,19 +29,11 @@ export function ProtectedRoute({ children, requireAdmin = false }: ProtectedRout
 
   if (requireAdmin && user?.role !== 'admin') {
     return (
-      <div style={{
-        minHeight: '100vh',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
-        flexDirection: 'column',
-        gap: '1rem',
-        background: 'var(--obsidian)',
-        color: 'var(--pearl)',
-        fontFamily: 'var(--font-body)'
-      }}>
-        <h1>Access Denied</h1>
-        <p>Admin privileges required</p>
+      <div className="relative min-h-screen flex flex-col items-center justify-center gap-3 bg-ink-950 text-ink-200 px-5 text-center">
+        <AnimatedBackground />
+        <ShieldAlert className="w-10 h-10 text-crimson-400" />
+        <h1 className="font-serif text-3xl font-semibold text-ink-50">Access Denied</h1>
+        <p className="text-ink-400">Admin privileges required</p>
       </div>
     );
   }

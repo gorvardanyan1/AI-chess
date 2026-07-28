@@ -1,11 +1,6 @@
-import { describe, it, expect, vi } from 'vitest';
-import { render } from '@testing-library/react';
+import { describe, it, expect } from 'vitest';
+import { render, screen } from '@testing-library/react';
 import App from './App';
-
-// Mock the SocketDemo component
-vi.mock('./components/SocketDemo', () => ({
-  SocketDemo: () => <div>Socket Demo Component</div>,
-}));
 
 describe('App', () => {
   it('renders without crashing', () => {
@@ -13,8 +8,8 @@ describe('App', () => {
     expect(container).toBeInTheDocument();
   });
 
-  it('renders SocketDemo component', () => {
-    const { getByText } = render(<App />);
-    expect(getByText('Socket Demo Component')).toBeInTheDocument();
+  it('renders the public homepage for unauthenticated visitors', async () => {
+    render(<App />);
+    expect(await screen.findByRole('heading', { name: /chess, reimagined/i })).toBeInTheDocument();
   });
 });

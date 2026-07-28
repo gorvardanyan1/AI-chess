@@ -15,6 +15,8 @@ import {
 import authRoutes from './infrastructure/http/routes/auth.routes';
 import usersRoutes from './infrastructure/http/routes/users.routes';
 import settingsRoutes from './infrastructure/http/routes/settings.routes';
+import gamesRoutes from './infrastructure/http/routes/games.routes';
+import statsRoutes from './infrastructure/http/routes/stats.routes';
 
 class App {
   private app: Application;
@@ -80,6 +82,8 @@ class App {
     this.app.use('/api/auth', authRoutes);
     this.app.use('/api/users', usersRoutes);
     this.app.use('/api/settings', settingsRoutes);
+    this.app.use('/api/games', gamesRoutes);
+    this.app.use('/api/stats', statsRoutes);
   }
 
   private setupSocketIO(): void {

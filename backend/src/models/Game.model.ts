@@ -6,15 +6,22 @@ export interface IMove {
   piece: string;
   captured?: string;
   promotion?: string;
+  san: string;
   timestamp: Date;
 }
 
 export interface IGame extends Document {
-  whitePlayer: Types.ObjectId;
-  blackPlayer: Types.ObjectId;
+  whitePlayer?: Types.ObjectId;
+  blackPlayer?: Types.ObjectId;
+  isWhiteAI: boolean;
+  isBlackAI: boolean;
+  aiDifficulty?: number;
   status: 'waiting' | 'active' | 'completed' | 'abandoned';
   result?: 'white' | 'black' | 'draw';
+  resultReason?: string;
   moves: IMove[];
+  fen: string;
+  pgn: string;
   currentTurn: 'white' | 'black';
   startedAt?: Date;
   completedAt?: Date;
@@ -24,6 +31,8 @@ export interface IGame extends Document {
   };
   whiteTimeRemaining?: number;
   blackTimeRemaining?: number;
+  /** When the side to move's clock started running — game start or the last move. */
+  turnStartedAt?: Date;
   createdAt: Date;
   updatedAt: Date;
 }
@@ -43,15 +52,19 @@ const MoveSchema = new Schema<IMove>(
     piece: {
       type: String,
       required: true,
-      enum: ['p', 'n', 'b', 'r', 'q', 'k', 'P', 'N', 'B', 'R', 'Q', 'K'],
+      enum: ['p', 'n', 'b', 'r', 'q', 'k'],
     },
     captured: {
       type: String,
-      enum: ['p', 'n', 'b', 'r', 'q', 'P', 'N', 'B', 'R', 'Q'],
+      enum: ['p', 'n', 'b', 'r', 'q'],
     },
     promotion: {
       type: String,
-      enum: ['n', 'b', 'r', 'q', 'N', 'B', 'R', 'Q'],
+      enum: ['n', 'b', 'r', 'q'],
+    },
+    san: {
+      type: String,
+      required: true,
     },
     timestamp: {
       type: Date,
@@ -66,12 +79,23 @@ const GameSchema = new Schema<IGame>(
     whitePlayer: {
       type: Schema.Types.ObjectId,
       ref: 'User',
-      required: true,
     },
     blackPlayer: {
       type: Schema.Types.ObjectId,
       ref: 'User',
-      required: true,
+    },
+    isWhiteAI: {
+      type: Boolean,
+      default: false,
+    },
+    isBlackAI: {
+      type: Boolean,
+      default: false,
+    },
+    aiDifficulty: {
+      type: Number,
+      min: 1,
+      max: 10,
     },
     status: {
       type: String,
@@ -82,9 +106,20 @@ const GameSchema = new Schema<IGame>(
       type: String,
       enum: ['white', 'black', 'draw'],
     },
+    resultReason: {
+      type: String,
+    },
     moves: {
       type: [MoveSchema],
       default: [],
+    },
+    fen: {
+      type: String,
+      required: true,
+    },
+    pgn: {
+      type: String,
+      default: '',
     },
     currentTurn: {
       type: String,
@@ -114,6 +149,9 @@ const GameSchema = new Schema<IGame>(
     blackTimeRemaining: {
       type: Number,
       min: 0,
+    },
+    turnStartedAt: {
+      type: Date,
     },
   },
   {

@@ -39,6 +39,7 @@ const UserSchema = new Schema<IUser>(
       type: String,
       required: [true, 'Password is required'],
       minlength: [6, 'Password must be at least 6 characters'],
+      select: false,
     },
     role: {
       type: String,
@@ -93,9 +94,7 @@ const UserSchema = new Schema<IUser>(
   }
 );
 
-// Indexes for better query performance
-UserSchema.index({ email: 1 });
-UserSchema.index({ username: 1 });
+// email/username already get unique indexes from `unique: true` above.
 UserSchema.index({ rating: -1 });
 
 export const User = mongoose.model<IUser>('User', UserSchema);

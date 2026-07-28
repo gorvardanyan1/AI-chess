@@ -17,6 +17,7 @@ export class UpdateUserUseCase {
       if (existingUser) {
         throw new Error('Email already in use');
       }
+      user.updateEmail(dto.email);
     }
 
     // Check if username is being changed and already exists
@@ -25,11 +26,15 @@ export class UpdateUserUseCase {
       if (existingUser) {
         throw new Error('Username already in use');
       }
+      user.updateUsername(dto.username);
     }
 
     // Update role if provided
     if (dto.role && dto.role !== user.role) {
-      user.updateRole(dto.role as UserRole);
+      if (!Object.values(UserRole).includes(dto.role)) {
+        throw new Error(`Invalid role: ${dto.role}`);
+      }
+      user.updateRole(dto.role);
     }
 
     // Update active status if provided

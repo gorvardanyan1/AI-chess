@@ -10,4 +10,7 @@ export interface IUserRepository {
   update(user: User): Promise<User>;
   delete(id: string): Promise<boolean>;
   exists(email: string, username: string): Promise<boolean>;
+  countActiveSince(since: Date): Promise<number>;
+  countCreatedSince(since: Date): Promise<number>;
+  averageRating(): Promise<number>;
 }

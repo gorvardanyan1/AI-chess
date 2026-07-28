@@ -1,84 +1,108 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
 
-:root {
-  /* Colors */
-  --obsidian: #1A1A1D;
-  --pearl: #E8E8E8;
-  --bronze: #C5A572;
-  --crimson: #8B0000;
-  --forest: #2D5F3F;
-  --graphite: #4A4A4F;
-  --white: #FFFFFF;
-
-  /* Typography */
-  --font-display: 'Inter', -apple-system, system-ui, sans-serif;
-  --font-body: 'Inter', -apple-system, system-ui, sans-serif;
-  --font-mono: 'JetBrains Mono', 'Courier New', monospace;
-
-  /* Spacing */
-  --space-xs: 0.5rem;
-  --space-sm: 0.75rem;
-  --space-md: 1rem;
-  --space-lg: 1.5rem;
-  --space-xl: 2rem;
-  --space-2xl: 3rem;
-
-  /* Layout */
-  --sidebar-width: 240px;
-  --header-height: 60px;
+@layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+  body {
+    @apply bg-ink-950 text-ink-100 font-sans antialiased;
+    background-image:
+      radial-gradient(ellipse 80% 50% at 50% -10%, rgba(217, 138, 20, 0.12), transparent),
+      radial-gradient(ellipse 60% 40% at 100% 100%, rgba(90, 132, 89, 0.08), transparent);
+    background-attachment: fixed;
+  }
+  ::selection {
+    @apply bg-accent-400/30 text-ink-50;
+  }
 }
 
-* {
-  margin: 0;
-  padding: 0;
-  box-sizing: border-box;
+@layer components {
+  .text-balance {
+    text-wrap: balance;
+  }
+  .gold-text {
+    background: linear-gradient(110deg, #ffefc6 0%, #f5a623 35%, #ffefc6 70%, #d98a14 100%);
+    background-size: 200% auto;
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    animation: shimmer 6s linear infinite;
+  }
+  .glass {
+    @apply bg-ink-900/40 backdrop-blur-xl border border-ink-700/50;
+  }
+  .glass-card {
+    @apply bg-gradient-to-br from-ink-800/60 to-ink-900/60 backdrop-blur-xl border border-ink-700/40;
+  }
+  .btn-gold {
+    @apply bg-gradient-to-r from-accent-400 to-accent-500 text-ink-950 font-semibold rounded-full transition-all duration-300 hover:shadow-[0_0_30px_rgba(245,166,35,0.5)] hover:scale-[1.03] active:scale-95;
+  }
+  .btn-ghost {
+    @apply border border-ink-600 text-ink-100 rounded-full transition-all duration-300 hover:bg-ink-800/60 hover:border-accent-400/60;
+  }
+  .btn-danger {
+    @apply bg-gradient-to-r from-crimson-500 to-crimson-600 text-ink-50 font-semibold rounded-full transition-all duration-300 hover:shadow-[0_0_30px_rgba(201,55,72,0.4)] hover:scale-[1.03] active:scale-95;
+  }
+  .nav-link {
+    @apply relative text-ink-300 hover:text-ink-50 transition-colors duration-300;
+  }
+  .nav-link::after {
+    content: '';
+    @apply absolute -bottom-1 left-0 h-px w-0 bg-accent-400 transition-all duration-300;
+  }
+  .nav-link:hover::after {
+    @apply w-full;
+  }
+  .nav-link.active {
+    @apply text-ink-50;
+  }
+  .nav-link.active::after {
+    @apply w-full;
+  }
 }
 
-body {
-  font-family: var(--font-body);
-  font-size: 15px;
-  line-height: 1.6;
-  color: var(--obsidian);
-  background: var(--pearl);
-  -webkit-font-smoothing: antialiased;
-  -moz-osx-font-smoothing: grayscale;
+/* Custom scrollbar */
+::-webkit-scrollbar {
+  width: 10px;
+}
+::-webkit-scrollbar-track {
+  background: #1a1814;
+}
+::-webkit-scrollbar-thumb {
+  background: linear-gradient(180deg, #564d40, #3f3830);
+  border-radius: 6px;
+  border: 2px solid #1a1814;
+}
+::-webkit-scrollbar-thumb:hover {
+  background: linear-gradient(180deg, #8a520f, #564d40);
 }
 
-h1, h2, h3, h4, h5, h6 {
-  font-family: var(--font-display);
-  font-weight: 600;
-  line-height: 1.2;
+/* Chess piece unicode rendering */
+.piece-glyph {
+  font-family: 'Segoe UI Symbol', 'Apple Symbols', 'Noto Sans Symbols', sans-serif;
+  line-height: 1;
+  user-select: none;
+}
+.piece-white {
+  color: #faf6ed;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.5), 0 0 1px rgba(0, 0, 0, 0.8);
+}
+.piece-black {
+  color: #1a1814;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.35);
+}
+.piece-glow {
+  filter: drop-shadow(0 0 8px rgba(245, 166, 35, 0.7));
 }
 
-h1 { font-size: 2rem; }
-h2 { font-size: 1.5rem; }
-h3 { font-size: 1.25rem; }
-h4 { font-size: 1.125rem; }
-
-button {
-  font-family: inherit;
-  cursor: pointer;
-  border: none;
-  outline: none;
-}
-
-input, textarea, select {
-  font-family: inherit;
-  font-size: inherit;
-}
-
-a {
-  color: inherit;
-  text-decoration: none;
-}
-
-/* Focus styles for accessibility */
+/* Focus visibility (accessibility, not present in the reference template) */
 *:focus-visible {
-  outline: 2px solid var(--bronze);
+  outline: 2px solid theme('colors.accent.400');
   outline-offset: 2px;
 }
 
-/* Reduced motion support */
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,

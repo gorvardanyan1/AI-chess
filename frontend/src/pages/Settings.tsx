@@ -1,8 +1,7 @@
 import { useState, useEffect, FormEvent } from 'react';
 import { apiService } from '../services/api.service';
-import { Save } from 'lucide-react';
+import { Save, Loader2, Check } from 'lucide-react';
 import type { SiteSettings } from '../types/admin.types';
-import styles from './Settings.module.css';
 
 export function Settings() {
   const [settings, setSettings] = useState<SiteSettings | null>(null);
@@ -12,7 +11,7 @@ export function Settings() {
   const [success, setSuccess] = useState('');
 
   useEffect(() => {
-    loadSettings();
+    void loadSettings();
   }, []);
 
   async function loadSettings() {
@@ -56,239 +55,247 @@ export function Settings() {
 
   if (isLoading) {
     return (
-      <div className={styles.container}>
-        <div className={styles.loading}>Loading settings...</div>
+      <div className="flex items-center gap-3 text-ink-300 py-20 justify-center">
+        <Loader2 className="w-5 h-5 animate-spin text-accent-400" />
+        Loading settings...
       </div>
     );
   }
 
   if (!settings) {
-    return (
-      <div className={styles.container}>
-        <div className={styles.error}>Failed to load settings</div>
-      </div>
-    );
+    return <div className="text-crimson-400 py-20 text-center">Failed to load settings</div>;
   }
 
   return (
-    <div className={styles.container}>
-      <header className={styles.header}>
-        <div>
-          <h1>Site Settings</h1>
-          <p>Configure platform behavior and limits</p>
-        </div>
+    <div>
+      <header className="mb-8 animate-fade-up">
+        <p className="text-xs uppercase tracking-[0.3em] text-accent-400 mb-2">Configure</p>
+        <h1 className="font-serif text-4xl font-semibold text-ink-50">Site Settings</h1>
+        <p className="text-ink-400 mt-1">Configure platform behavior and limits</p>
       </header>
 
       {error && (
-        <div className={styles.error}>
-          {error}
-          <button onClick={() => setError('')}>Dismiss</button>
+        <div className="flex items-center justify-between gap-3 px-4 py-3 rounded-xl bg-crimson-500/10 border border-crimson-500/30 text-crimson-400 text-sm mb-6">
+          <span>{error}</span>
+          <button onClick={() => setError('')} className="text-crimson-300 hover:text-crimson-100 text-xs underline">
+            Dismiss
+          </button>
         </div>
       )}
-
       {success && (
-        <div className={styles.success}>
+        <div className="flex items-center gap-2 px-4 py-3 rounded-xl bg-sage-500/10 border border-sage-500/30 text-sage-400 text-sm mb-6 animate-fade-in">
+          <Check className="w-4 h-4" />
           {success}
         </div>
       )}
 
-      <form onSubmit={handleSubmit} className={styles.form}>
-        <section className={styles.section}>
-          <h2>General</h2>
-
-          <div className={styles.field}>
-            <label htmlFor="siteName">Site Name</label>
+      <form onSubmit={(e) => void handleSubmit(e)} className="space-y-6">
+        <SettingsSection title="General">
+          <Field label="Site Name">
             <input
-              id="siteName"
               type="text"
+              required
               value={settings.siteName}
               onChange={(e) => updateSettings({ siteName: e.target.value })}
-              required
+              className={inputClass}
             />
-          </div>
-
-          <div className={styles.field}>
-            <label htmlFor="siteDescription">Site Description</label>
+          </Field>
+          <Field label="Site Description">
             <textarea
-              id="siteDescription"
+              rows={3}
               value={settings.siteDescription}
               onChange={(e) => updateSettings({ siteDescription: e.target.value })}
-              rows={3}
+              className={inputClass}
             />
-          </div>
-        </section>
+          </Field>
+        </SettingsSection>
 
-        <section className={styles.section}>
-          <h2>Access Control</h2>
+        <SettingsSection title="Access Control">
+          <Toggle
+            label="Maintenance Mode"
+            desc="Restrict access to administrators only"
+            value={settings.maintenanceMode}
+            onChange={(v) => updateSettings({ maintenanceMode: v })}
+          />
+          <Toggle
+            label="Allow Registration"
+            desc="Enable new user sign-ups"
+            value={settings.allowRegistration}
+            onChange={(v) => updateSettings({ allowRegistration: v })}
+          />
+          <Toggle
+            label="Require Email Verification"
+            desc="Users must verify email before playing"
+            value={settings.requireEmailVerification}
+            onChange={(v) => updateSettings({ requireEmailVerification: v })}
+          />
+        </SettingsSection>
 
-          <div className={styles.checkboxField}>
+        <SettingsSection title="Game Limits">
+          <Field label="Max Concurrent Games" hint="Maximum games a user can play simultaneously">
             <input
-              id="maintenanceMode"
-              type="checkbox"
-              checked={settings.maintenanceMode}
-              onChange={(e) => updateSettings({ maintenanceMode: e.target.checked })}
-            />
-            <label htmlFor="maintenanceMode">
-              <strong>Maintenance Mode</strong>
-              <span>Restrict access to administrators only</span>
-            </label>
-          </div>
-
-          <div className={styles.checkboxField}>
-            <input
-              id="allowRegistration"
-              type="checkbox"
-              checked={settings.allowRegistration}
-              onChange={(e) => updateSettings({ allowRegistration: e.target.checked })}
-            />
-            <label htmlFor="allowRegistration">
-              <strong>Allow Registration</strong>
-              <span>Enable new user sign-ups</span>
-            </label>
-          </div>
-
-          <div className={styles.checkboxField}>
-            <input
-              id="requireEmailVerification"
-              type="checkbox"
-              checked={settings.requireEmailVerification}
-              onChange={(e) => updateSettings({ requireEmailVerification: e.target.checked })}
-            />
-            <label htmlFor="requireEmailVerification">
-              <strong>Require Email Verification</strong>
-              <span>Users must verify email before playing</span>
-            </label>
-          </div>
-        </section>
-
-        <section className={styles.section}>
-          <h2>Game Limits</h2>
-
-          <div className={styles.field}>
-            <label htmlFor="maxConcurrentGames">Max Concurrent Games</label>
-            <input
-              id="maxConcurrentGames"
               type="number"
-              min="1"
-              max="20"
-              value={settings.maxConcurrentGames}
-              onChange={(e) => updateSettings({ maxConcurrentGames: parseInt(e.target.value) })}
+              min={1}
+              max={20}
               required
+              value={settings.maxConcurrentGames}
+              onChange={(e) => updateSettings({ maxConcurrentGames: parseInt(e.target.value, 10) })}
+              className={inputClass}
             />
-            <small>Maximum games a user can play simultaneously</small>
-          </div>
-        </section>
+          </Field>
+        </SettingsSection>
 
-        <section className={styles.section}>
-          <h2>Default Time Control</h2>
-
-          <div className={styles.fieldGroup}>
-            <div className={styles.field}>
-              <label htmlFor="timeInitial">Initial Time (seconds)</label>
+        <SettingsSection title="Default Time Control">
+          <div className="grid grid-cols-2 gap-4">
+            <Field label="Initial Time (seconds)">
               <input
-                id="timeInitial"
                 type="number"
-                min="60"
-                max="7200"
-                step="60"
+                min={60}
+                max={7200}
+                step={60}
+                required
                 value={settings.defaultTimeControl.initial}
-                onChange={(e) => updateSettings({
-                  defaultTimeControl: {
-                    ...settings.defaultTimeControl,
-                    initial: parseInt(e.target.value)
-                  }
-                })}
-                required
+                onChange={(e) =>
+                  updateSettings({
+                    defaultTimeControl: { ...settings.defaultTimeControl, initial: parseInt(e.target.value, 10) },
+                  })
+                }
+                className={inputClass}
               />
-            </div>
-
-            <div className={styles.field}>
-              <label htmlFor="timeIncrement">Increment (seconds)</label>
+            </Field>
+            <Field label="Increment (seconds)">
               <input
-                id="timeIncrement"
                 type="number"
-                min="0"
-                max="60"
+                min={0}
+                max={60}
+                required
                 value={settings.defaultTimeControl.increment}
-                onChange={(e) => updateSettings({
-                  defaultTimeControl: {
-                    ...settings.defaultTimeControl,
-                    increment: parseInt(e.target.value)
-                  }
-                })}
-                required
+                onChange={(e) =>
+                  updateSettings({
+                    defaultTimeControl: { ...settings.defaultTimeControl, increment: parseInt(e.target.value, 10) },
+                  })
+                }
+                className={inputClass}
               />
-            </div>
+            </Field>
           </div>
-        </section>
+        </SettingsSection>
 
-        <section className={styles.section}>
-          <h2>AI Difficulty Range</h2>
-
-          <div className={styles.fieldGroup}>
-            <div className={styles.field}>
-              <label htmlFor="aiMin">Minimum</label>
+        <SettingsSection title="AI Difficulty Range">
+          <div className="grid grid-cols-3 gap-4">
+            <Field label="Minimum">
               <input
-                id="aiMin"
                 type="number"
-                min="1"
-                max="10"
+                min={1}
+                max={10}
+                required
                 value={settings.aiDifficulty.min}
-                onChange={(e) => updateSettings({
-                  aiDifficulty: {
-                    ...settings.aiDifficulty,
-                    min: parseInt(e.target.value)
-                  }
-                })}
-                required
+                onChange={(e) =>
+                  updateSettings({ aiDifficulty: { ...settings.aiDifficulty, min: parseInt(e.target.value, 10) } })
+                }
+                className={inputClass}
               />
-            </div>
-
-            <div className={styles.field}>
-              <label htmlFor="aiMax">Maximum</label>
+            </Field>
+            <Field label="Maximum">
               <input
-                id="aiMax"
                 type="number"
-                min="1"
-                max="10"
+                min={1}
+                max={10}
+                required
                 value={settings.aiDifficulty.max}
-                onChange={(e) => updateSettings({
-                  aiDifficulty: {
-                    ...settings.aiDifficulty,
-                    max: parseInt(e.target.value)
-                  }
-                })}
-                required
+                onChange={(e) =>
+                  updateSettings({ aiDifficulty: { ...settings.aiDifficulty, max: parseInt(e.target.value, 10) } })
+                }
+                className={inputClass}
               />
-            </div>
-
-            <div className={styles.field}>
-              <label htmlFor="aiDefault">Default</label>
+            </Field>
+            <Field label="Default">
               <input
-                id="aiDefault"
                 type="number"
-                min="1"
-                max="10"
-                value={settings.aiDifficulty.default}
-                onChange={(e) => updateSettings({
-                  aiDifficulty: {
-                    ...settings.aiDifficulty,
-                    default: parseInt(e.target.value)
-                  }
-                })}
+                min={1}
+                max={10}
                 required
+                value={settings.aiDifficulty.default}
+                onChange={(e) =>
+                  updateSettings({
+                    aiDifficulty: { ...settings.aiDifficulty, default: parseInt(e.target.value, 10) },
+                  })
+                }
+                className={inputClass}
               />
-            </div>
+            </Field>
           </div>
-        </section>
+        </SettingsSection>
 
-        <div className={styles.actions}>
-          <button type="submit" className={styles.saveBtn} disabled={isSaving}>
-            <Save size={18} />
+        <div className="flex justify-end">
+          <button
+            type="submit"
+            disabled={isSaving}
+            className="btn-gold px-7 py-3 inline-flex items-center gap-2 text-sm disabled:opacity-60 disabled:cursor-not-allowed"
+          >
+            {isSaving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
             {isSaving ? 'Saving...' : 'Save Settings'}
           </button>
         </div>
       </form>
     </div>
+  );
+}
+
+const inputClass =
+  'w-full glass rounded-xl px-4 py-3 text-sm text-ink-100 placeholder:text-ink-500 focus:outline-none focus:border-accent-400/60 transition-colors';
+
+function SettingsSection({ title, children }: { title: string; children: React.ReactNode }) {
+  return (
+    <section className="glass-card rounded-2xl p-6 sm:p-7 animate-fade-up">
+      <h2 className="font-serif text-xl font-semibold text-ink-50 mb-5">{title}</h2>
+      <div className="space-y-5">{children}</div>
+    </section>
+  );
+}
+
+function Field({ label, hint, children }: { label: string; hint?: string; children: React.ReactNode }) {
+  return (
+    <div>
+      <label className="block text-xs uppercase tracking-wider text-ink-400 mb-2">{label}</label>
+      {children}
+      {hint && <p className="text-xs text-ink-500 mt-1.5">{hint}</p>}
+    </div>
+  );
+}
+
+function Toggle({
+  label,
+  desc,
+  value,
+  onChange,
+}: {
+  label: string;
+  desc: string;
+  value: boolean;
+  onChange: (v: boolean) => void;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={() => onChange(!value)}
+      className="w-full flex items-center justify-between py-1 text-left"
+    >
+      <div>
+        <div className="text-sm font-medium text-ink-100">{label}</div>
+        <div className="text-xs text-ink-400">{desc}</div>
+      </div>
+      <div
+        className={`relative w-11 h-6 rounded-full transition-colors duration-300 shrink-0 ${
+          value ? 'bg-accent-400' : 'bg-ink-700'
+        }`}
+      >
+        <div
+          className={`absolute top-0.5 w-5 h-5 rounded-full bg-ink-50 shadow-md transition-transform duration-300 ${
+            value ? 'translate-x-5' : 'translate-x-0.5'
+          }`}
+        />
+      </div>
+    </button>
   );
 }

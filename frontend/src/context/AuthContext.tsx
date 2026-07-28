@@ -1,5 +1,5 @@
 import { createContext, useContext, useState, useEffect, ReactNode } from 'react';
-import { apiService } from '../services/api.service';
+import { apiService, UnauthorizedError } from '../services/api.service';
 import type { User } from '../types/admin.types';
 
 interface AuthContextType {
@@ -18,7 +18,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
-    checkAuth();
+    void checkAuth();
   }, []);
 
   async function checkAuth() {
@@ -32,13 +32,21 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const response = await apiService.getProfile();
       if (response.success && response.data) {
         setUser(response.data);
-      } else {
+      }
+      // A well-formed but unsuccessful response means the session really is
+      // invalid, so fall through and clear it below.
+      else {
         localStorage.removeItem('accessToken');
         localStorage.removeItem('refreshToken');
       }
     } catch (error) {
-      localStorage.removeItem('accessToken');
-      localStorage.removeItem('refreshToken');
+      // Only a confirmed-invalid session (401, refresh also failed) should
+      // log the user out. Network errors / server downtime must not wipe a
+      // still-valid session — retrying later should just work again.
+      if (error instanceof UnauthorizedError) {
+        localStorage.removeItem('accessToken');
+        localStorage.removeItem('refreshToken');
+      }
     } finally {
       setIsLoading(false);
     }

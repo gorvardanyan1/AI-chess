@@ -1,13 +1,23 @@
 import { User, UserRole } from '../../../domain/entities/User.entity';
 import { IUserRepository } from '../../../domain/repositories/IUserRepository';
+import { ISiteSettingsRepository } from '../../../domain/repositories/ISiteSettingsRepository';
 import { PasswordService } from '../../services/password.service';
 import { JwtService } from '../../services/jwt.service';
 import { RegisterDTO, AuthResponseDTO } from '../../dto/auth.dto';
 
 export class RegisterUserUseCase {
-  constructor(private userRepository: IUserRepository) {}
+  constructor(
+    private userRepository: IUserRepository,
+    private settingsRepository: ISiteSettingsRepository
+  ) {}
 
   async execute(dto: RegisterDTO): Promise<AuthResponseDTO> {
+    // Reject new sign-ups while registration is disabled site-wide
+    const settings = await this.settingsRepository.getOrCreateDefault();
+    if (!settings.allowRegistration) {
+      throw new Error('Registration is currently disabled');
+    }
+
     // Validate password strength
     const passwordValidation = PasswordService.validate(dto.password);
     if (!passwordValidation.valid) {

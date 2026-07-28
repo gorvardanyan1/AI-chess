@@ -1,160 +1,138 @@
 # AI Chess Admin Panel - Design System
 
-## Color Palette (Chess Theme)
+Source of truth: `frontend/src/styles/index.css` (CSS custom properties) plus the
+per-page `*.module.css` files. This document describes what is actually
+implemented, not an aspirational target — keep it in sync when the tokens change.
 
-### Primary Colors
-- **Dark Knight**: `#1a1a1a` - Primary dark (chess board black)
-- **White King**: `#ffffff` - Primary light (chess board white)
-- **Royal Blue**: `#3b82f6` - Primary accent (action color)
-- **Gold Crown**: `#f59e0b` - Secondary accent (highlights)
+## Color Palette
 
-### Semantic Colors
-- **Success Green**: `#10b981` - Success states
-- **Warning Amber**: `#f59e0b` - Warning states
-- **Error Red**: `#ef4444` - Error states
-- **Info Blue**: `#3b82f6` - Information
+Defined as CSS custom properties on `:root` in `frontend/src/styles/index.css`.
 
-### Neutral Grays
-- **Gray 50**: `#f9fafb` - Background light
-- **Gray 100**: `#f3f4f6` - Background
-- **Gray 200**: `#e5e7eb` - Border light
-- **Gray 300**: `#d1d5db` - Border
-- **Gray 400**: `#9ca3af` - Text muted
-- **Gray 500**: `#6b7280` - Text secondary
-- **Gray 600**: `#4b5563` - Text secondary dark
-- **Gray 700**: `#374151` - Text primary
-- **Gray 800**: `#1f2937` - Text dark
-- **Gray 900**: `#111827` - Text darkest
+- **`--obsidian`**: `#1A1A1D` - Primary dark (backgrounds, primary text)
+- **`--pearl`**: `#E8E8E8` - Primary light (page background, borders on dark surfaces)
+- **`--bronze`**: `#C5A572` - Primary accent (buttons, active nav, focus ring, highlights)
+- **`--crimson`**: `#8B0000` - Error / danger / destructive actions
+- **`--forest`**: `#2D5F3F` - Success / healthy status
+- **`--graphite`**: `#4A4A4F` - Borders, secondary text, dark chess squares
+- **`--white`**: `#FFFFFF` - Card and input backgrounds
+
+There is no separate gray scale — `--graphite` and `--pearl` cover secondary
+text and light-surface/border roles respectively.
 
 ## Typography
 
 ### Font Stack
 ```css
-font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+--font-display: 'Inter', -apple-system, system-ui, sans-serif;
+--font-body: 'Inter', -apple-system, system-ui, sans-serif;
+--font-mono: 'JetBrains Mono', 'Courier New', monospace;
 ```
+Inter and JetBrains Mono are loaded via Google Fonts in `styles/index.css`.
+Mono is used for numeric/stat values (ratings, move lists, page counters) to
+give them a data-table feel distinct from body copy.
 
 ### Type Scale
-- **Display**: 48px / 3rem - Page titles
-- **H1**: 36px / 2.25rem - Section headers
-- **H2**: 30px / 1.875rem - Card headers
-- **H3**: 24px / 1.5rem - Subsection headers
-- **H4**: 20px / 1.25rem - Component headers
-- **Body Large**: 18px / 1.125rem - Important text
-- **Body**: 16px / 1rem - Default text
-- **Body Small**: 14px / 0.875rem - Secondary text
-- **Caption**: 12px / 0.75rem - Labels and captions
+Set per-element rather than a fixed named scale:
+- `h1`: 2rem (32px), weight 600 — page titles
+- `h2`: 1.5rem (24px), weight 600 — section/card headers
+- `h3`: 1.25rem (20px), weight 600
+- `h4`: 1.125rem (18px), weight 600
+- Body default: 15px (`body` font-size in `styles/index.css`), line-height 1.6
+- Small/meta text: 0.75–0.875rem, often uppercase with `letter-spacing: 0.05em`
+  for labels (form labels, table headers, role badges)
 
 ### Font Weights
-- **Light**: 300
-- **Regular**: 400
-- **Medium**: 500
-- **Semibold**: 600
-- **Bold**: 700
+Regular (400), Medium (500), Semibold (600, used for nearly all headings and
+emphasis) — Light and Bold are not used in the current UI.
 
-## Spacing System (8px base)
+## Spacing System
 
-- **xs**: 4px / 0.25rem
-- **sm**: 8px / 0.5rem
-- **md**: 16px / 1rem
-- **lg**: 24px / 1.5rem
-- **xl**: 32px / 2rem
-- **2xl**: 48px / 3rem
-- **3xl**: 64px / 4rem
+CSS custom properties, not strictly base-8 (values below are as defined):
+- `--space-xs`: 0.5rem (8px)
+- `--space-sm`: 0.75rem (12px)
+- `--space-md`: 1rem (16px)
+- `--space-lg`: 1.5rem (24px)
+- `--space-xl`: 2rem (32px)
+- `--space-2xl`: 3rem (48px)
 
-## Border Radius
+## Layout Tokens
 
-- **sm**: 4px
-- **md**: 8px
-- **lg**: 12px
-- **xl**: 16px
-- **2xl**: 24px
-- **full**: 9999px (pill shape)
+- `--sidebar-width`: 240px
+- `--header-height`: 60px
 
-## Shadows
+## Visual Style: Sharp, Bordered Surfaces
 
-```css
-/* Elevation 1 */
-box-shadow: 0 1px 3px 0 rgba(0, 0, 0, 0.1), 0 1px 2px -1px rgba(0, 0, 0, 0.1);
+The implemented look is deliberately architectural, not soft/elevated:
 
-/* Elevation 2 */
-box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -2px rgba(0, 0, 0, 0.1);
+- **Cards/panels**: white background, `1px solid var(--graphite)` border,
+  **no border-radius** (square corners throughout admin pages), padding `lg`–`xl`.
+- **Buttons**: square corners, solid `--bronze` fill for primary actions,
+  transparent + `--graphite` border for secondary, `--crimson` for danger.
+  Hover states darken/shift background, no shadow lift.
+- **Inputs**: white background, `1px solid var(--graphite)` border, focus
+  state switches border color to `--bronze`.
 
-/* Elevation 3 */
-box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1), 0 4px 6px -4px rgba(0, 0, 0, 0.1);
-
-/* Elevation 4 */
-box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 8px 10px -6px rgba(0, 0, 0, 0.1);
-```
+Exception: the chess board and in-game UI (`components/chess/`, `pages/Play.*`)
+use rounded corners and soft shadows intentionally, since that surface reads
+better with depth (piece pop, promotion dialog, move highlights). Keep that
+distinction — don't round the admin panel to match, and don't square off the
+game UI.
 
 ## Breakpoints
 
+Only one breakpoint is implemented in practice:
 ```css
-/* Mobile first approach */
---mobile: 0px;
---tablet: 768px;
---desktop: 1024px;
---wide: 1280px;
---ultrawide: 1536px;
+@media (max-width: 768px) { ... }
 ```
+Below 768px, the admin sidebar collapses into a horizontally-scrollable top
+tab bar (`AdminLayout.module.css`); above it, sidebar navigation is fixed.
+There is no separate tablet-specific layout — the same rules apply from
+768px up to desktop widths.
 
 ## Component Patterns
 
 ### Buttons
-- **Primary**: Blue background, white text
-- **Secondary**: Gray background, dark text
-- **Danger**: Red background, white text
-- **Ghost**: Transparent, blue text
-- **Sizes**: sm (32px), md (40px), lg (48px)
+- **Primary**: `--bronze` background, white text, uppercase label with
+  `letter-spacing`, hover darkens to `#B89658`
+- **Secondary**: transparent background, `--graphite` border, `--obsidian` text
+- **Danger**: `--crimson` background, white text
+- Icon-only action buttons (table row actions): square, bordered, hover fills
+  with `--bronze` (or `--crimson` for destructive)
 
 ### Cards
-- White background
-- Border: gray-200
-- Border radius: lg
-- Shadow: elevation-1
-- Padding: lg
+- White background, `1px solid var(--graphite)`, square corners, padding `lg`
 
 ### Forms
-- Label: gray-700, font-medium, body-small
-- Input: white background, gray-300 border, gray-900 text
-- Focus: blue ring
-- Error: red border, red text helper
+- Label: `--obsidian`, weight 500, uppercase, small size
+- Input: white background, `--graphite` border, `--obsidian` text
+- Focus: border switches to `--bronze`
+- Error: `--crimson` left border + text on a tinted background block
 
 ### Tables
-- Header: gray-50 background
-- Row hover: gray-50
-- Border: gray-200
-- Padding: md
+- Header: `--pearl` background, uppercase small labels
+- Row hover: light tint
+- Border: `--graphite`
 
 ## Icon System
 
-Use Lucide React or Heroicons for consistent iconography:
-- Size: 16px, 20px, 24px
-- Stroke width: 2px
-- Style: Outlined (default), Filled (for active states)
+Uses `lucide-react`. Sizes are chosen per context rather than a fixed scale:
+20px for primary sidebar nav, 18px for secondary/inline actions (logout,
+resign), 16px for dense table row actions. Stroke width is the Lucide default.
 
 ## Responsive Behavior
 
-### Mobile (< 768px)
-- Single column layout
-- Bottom tab navigation
-- Full-width cards
-- Stacked forms
+### Mobile / narrow (< 768px)
+- Sidebar → horizontally scrollable top tab bar
+- Stat/card grids collapse to a single column
+- Forms remain single-column (they already were)
 
-### Tablet (768px - 1024px)
-- Side drawer navigation (collapsible)
-- Two-column layouts
-- Grid layouts (2 columns)
-
-### Desktop (> 1024px)
-- Fixed sidebar navigation
-- Multi-column layouts
-- Grid layouts (3-4 columns)
-- Hover states active
+### Desktop (≥ 768px)
+- Fixed sidebar navigation (240px)
+- Multi-column grid layouts for stat cards and lobby cards
 
 ## Accessibility
 
-- **Color Contrast**: WCAG AA compliance (4.5:1 for normal text)
-- **Focus Indicators**: Visible focus ring on all interactive elements
-- **Keyboard Navigation**: Full keyboard support
-- **ARIA Labels**: Proper labeling for screen readers
-- **Touch Targets**: Minimum 44x44px
+- Focus-visible outline uses `--bronze` at 2px with 2px offset, applied
+  globally in `styles/index.css`
+- Reduced-motion is respected globally (`prefers-reduced-motion`)
+- Form inputs use associated `<label>` elements with matching `htmlFor`/`id`

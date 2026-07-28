@@ -118,6 +118,17 @@ export class User {
     this.props.updatedAt = new Date();
   }
 
+  updateUsername(newUsername: string): void {
+    this.props.username = newUsername;
+    this.props.updatedAt = new Date();
+  }
+
+  updateEmail(newEmail: string): void {
+    this.props.email = newEmail;
+    this.props.isEmailVerified = false;
+    this.props.updatedAt = new Date();
+  }
+
   updateRole(newRole: UserRole): void {
     this.props.role = newRole;
     this.props.updatedAt = new Date();

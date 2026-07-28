@@ -11,21 +11,35 @@ class SocketService {
   private listeners: Map<string, Set<(...args: unknown[]) => void>> = new Map();
 
   connect(): Socket<ServerToClientEvents, ClientToServerEvents> {
-    if (this.socket?.connected) {
+    if (this.socket) {
       return this.socket;
     }
 
     this.socket = io(SOCKET_URL, {
       transports: ['websocket'],
       autoConnect: true,
+      reconnection: true,
+      reconnectionDelay: 500,
+      reconnectionDelayMax: 5000,
+      // Read fresh on every (re)connect attempt, not just the first — a
+      // refreshed access token must be picked up automatically so a dropped
+      // connection during play can always re-authenticate and resume.
+      auth: (cb) => {
+        const token = localStorage.getItem('accessToken');
+        cb(token ? { token } : {});
+      },
     });
 
     this.socket.on('connect', () => {
       console.log('Connected to server:', this.socket?.id);
     });
 
-    this.socket.on('disconnect', () => {
-      console.log('Disconnected from server');
+    this.socket.on('disconnect', (reason) => {
+      console.log('Disconnected from server:', reason);
+    });
+
+    this.socket.on('connect_error', (err) => {
+      console.error('Socket connection error:', err.message);
     });
 
     return this.socket;
@@ -42,10 +56,13 @@ class SocketService {
   emit<K extends keyof ClientToServerEvents>(
     event: K,
     ...args: Parameters<ClientToServerEvents[K]>
-  ): void {
-    if (this.socket?.connected) {
-      this.socket.emit(event, ...args);
+  ): boolean {
+    if (!this.socket?.connected) {
+      console.warn(`Cannot emit "${String(event)}" — socket is not connected`);
+      return false;
     }
+    this.socket.emit(event, ...args);
+    return true;
   }
 
   on<K extends keyof ServerToClientEvents>(

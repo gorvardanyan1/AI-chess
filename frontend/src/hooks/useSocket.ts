@@ -39,8 +39,8 @@ export const useSocket = () => {
     <K extends keyof ClientToServerEvents>(
       event: K,
       ...args: Parameters<ClientToServerEvents[K]>
-    ) => {
-      socketService.emit(event, ...args);
+    ): boolean => {
+      return socketService.emit(event, ...args);
     },
     []
   );
