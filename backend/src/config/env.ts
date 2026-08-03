@@ -5,7 +5,7 @@ dotenv.config();
 interface EnvConfig {
   port: number;
   nodeEnv: string;
-  corsOrigin: string;
+  corsOrigin: string[];
   mongoUri: string;
   jwt: {
     secret: string;
@@ -31,7 +31,10 @@ const getEnvConfig = (): EnvConfig => {
   return {
     port: parseInt(process.env.PORT || '3001', 10),
     nodeEnv: process.env.NODE_ENV || 'development',
-    corsOrigin: process.env.CORS_ORIGIN || 'http://localhost:5173',
+    corsOrigin: (process.env.CORS_ORIGIN || 'http://localhost:5173')
+      .split(',')
+      .map((origin) => origin.trim())
+      .filter(Boolean),
     mongoUri,
     jwt: {
       secret: jwtSecret,

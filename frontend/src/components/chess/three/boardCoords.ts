@@ -1,7 +1,6 @@
 import type { Square } from 'chess.js';
 
 /** One square = 1 world unit; the board is centred on the origin. */
-export const SQUARE_SIZE = 1;
 export const BOARD_SIZE = 8;
 export const BOARD_THICKNESS = 0.32;
 export const BORDER_WIDTH = 0.45;
@@ -17,16 +16,14 @@ const FILES = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'];
 export function squareToWorld(square: string): [number, number] {
   const file = FILES.indexOf(square[0]);
   const rank = Number(square[1]) - 1;
+  // Guard rather than quietly returning an off-board coordinate: a bad square
+  // would otherwise park a piece outside the board with no visible cause.
+  if (file < 0 || !Number.isInteger(rank) || rank < 0 || rank > 7) {
+    throw new Error(`Invalid square: ${square}`);
+  }
   // +Z points towards a camera placed on White's side, so ranks have to grow in
   // -Z for rank 1 to sit nearest White rather than across the board from them.
   return [file - 3.5, 3.5 - rank];
-}
-
-export function worldToSquare(x: number, z: number): Square | null {
-  const file = Math.round(x + 3.5);
-  const rank = Math.round(3.5 - z);
-  if (file < 0 || file > 7 || rank < 0 || rank > 7) return null;
-  return `${FILES[file]}${rank + 1}` as Square;
 }
 
 export function isDarkSquare(square: string): boolean {

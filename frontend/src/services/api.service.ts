@@ -1,5 +1,6 @@
-import type { User, SiteSettings, AuthResponse, ApiResponse, PaginatedResponse, DashboardStats, PublicStats } from '../types/admin.types';
+import type { User, SiteSettings, AuthResponse, ApiResponse, PaginatedResponse, DashboardStats, PublicStats, BlockedEmail, BlockedEmailList } from '../types/admin.types';
 import type { Game, CreateGameRequest, GameStatus } from '../types/game.types';
+import type { Puzzle, PuzzleList, SavePuzzleRequest, CheckMoveResult, PuzzleDifficulty, Level, SaveLevelRequest, TutorialPath, TutorialMoveResult, LocalizedText } from '../types/puzzle.types';
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:3001/api';
 
@@ -116,6 +117,14 @@ class ApiService {
     return this.handleResponse<ApiResponse<User>>(response);
   }
 
+  async updateProfile(updates: { username: string }): Promise<ApiResponse<User>> {
+    const response = await this.authedFetch('/auth/profile', {
+      method: 'PATCH',
+      body: JSON.stringify(updates)
+    });
+    return this.handleResponse<ApiResponse<User>>(response);
+  }
+
   // Users
   async getUsers(page = 1, limit = 10): Promise<ApiResponse<PaginatedResponse<User>>> {
     const response = await this.authedFetch(`/users?page=${page}&limit=${limit}`);
@@ -140,6 +149,148 @@ class ApiService {
       method: 'DELETE'
     });
     return this.handleResponse<ApiResponse>(response);
+  }
+
+  // Blocked emails
+  async getBlockedEmails(page = 1, limit = 10): Promise<ApiResponse<BlockedEmailList>> {
+    const response = await this.authedFetch(`/blocked-emails?page=${page}&limit=${limit}`);
+    return this.handleResponse<ApiResponse<BlockedEmailList>>(response);
+  }
+
+  async blockEmail(
+    email: string,
+    reason?: string,
+    deactivateExistingUser?: boolean
+  ): Promise<ApiResponse<BlockedEmail>> {
+    const response = await this.authedFetch('/blocked-emails', {
+      method: 'POST',
+      body: JSON.stringify({ email, reason, deactivateExistingUser })
+    });
+    return this.handleResponse<ApiResponse<BlockedEmail>>(response);
+  }
+
+  async unblockEmail(id: string): Promise<ApiResponse> {
+    const response = await this.authedFetch(`/blocked-emails/${id}`, {
+      method: 'DELETE'
+    });
+    return this.handleResponse<ApiResponse>(response);
+  }
+
+  // Puzzles (admin)
+  async getPuzzles(
+    page = 1,
+    limit = 10,
+    filter: { difficulty?: PuzzleDifficulty; published?: boolean; search?: string; levelId?: string } = {}
+  ): Promise<ApiResponse<PuzzleList>> {
+    const params = new URLSearchParams({ page: String(page), limit: String(limit) });
+    if (filter.difficulty) params.set('difficulty', filter.difficulty);
+    if (filter.published !== undefined) params.set('published', String(filter.published));
+    if (filter.search) params.set('search', filter.search);
+    if (filter.levelId !== undefined) params.set('levelId', filter.levelId);
+
+    const response = await this.authedFetch(`/puzzles?${params.toString()}`);
+    return this.handleResponse<ApiResponse<PuzzleList>>(response);
+  }
+
+  async getPuzzle(id: string): Promise<ApiResponse<Puzzle>> {
+    const response = await this.authedFetch(`/puzzles/${id}`);
+    return this.handleResponse<ApiResponse<Puzzle>>(response);
+  }
+
+  async createPuzzle(puzzle: SavePuzzleRequest): Promise<ApiResponse<Puzzle>> {
+    const response = await this.authedFetch('/puzzles', {
+      method: 'POST',
+      body: JSON.stringify(puzzle)
+    });
+    return this.handleResponse<ApiResponse<Puzzle>>(response);
+  }
+
+  async updatePuzzle(id: string, puzzle: Partial<SavePuzzleRequest>): Promise<ApiResponse<Puzzle>> {
+    const response = await this.authedFetch(`/puzzles/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify(puzzle)
+    });
+    return this.handleResponse<ApiResponse<Puzzle>>(response);
+  }
+
+  async deletePuzzle(id: string): Promise<ApiResponse> {
+    const response = await this.authedFetch(`/puzzles/${id}`, { method: 'DELETE' });
+    return this.handleResponse<ApiResponse>(response);
+  }
+
+  /** Validates one solver move against the stored line, server-side. */
+  async checkPuzzleMove(
+    id: string,
+    plyIndex: number,
+    from: string,
+    to: string,
+    promotion?: string
+  ): Promise<ApiResponse<CheckMoveResult>> {
+    const response = await this.authedFetch(`/puzzles/${id}/check-move`, {
+      method: 'POST',
+      body: JSON.stringify({ plyIndex, from, to, promotion })
+    });
+    return this.handleResponse<ApiResponse<CheckMoveResult>>(response);
+  }
+
+  // Levels (admin)
+  async getLevels(): Promise<ApiResponse<Level[]>> {
+    const response = await this.authedFetch('/levels');
+    return this.handleResponse<ApiResponse<Level[]>>(response);
+  }
+
+  async createLevel(level: SaveLevelRequest): Promise<ApiResponse<Level>> {
+    const response = await this.authedFetch('/levels', {
+      method: 'POST',
+      body: JSON.stringify(level)
+    });
+    return this.handleResponse<ApiResponse<Level>>(response);
+  }
+
+  async updateLevel(id: string, level: Partial<SaveLevelRequest>): Promise<ApiResponse<Level>> {
+    const response = await this.authedFetch(`/levels/${id}`, {
+      method: 'PUT',
+      body: JSON.stringify(level)
+    });
+    return this.handleResponse<ApiResponse<Level>>(response);
+  }
+
+  async deleteLevel(id: string): Promise<ApiResponse> {
+    const response = await this.authedFetch(`/levels/${id}`, { method: 'DELETE' });
+    return this.handleResponse<ApiResponse>(response);
+  }
+
+  // Tutorial (learner-facing)
+  async getTutorialPath(): Promise<ApiResponse<TutorialPath>> {
+    const response = await this.authedFetch('/tutorial/path');
+    return this.handleResponse<ApiResponse<TutorialPath>>(response);
+  }
+
+  /** Submits one solver move; the server validates it against the stored line. */
+  async submitTutorialMove(
+    puzzleId: string,
+    plyIndex: number,
+    from: string,
+    to: string,
+    promotion?: string,
+    hintUsed?: boolean
+  ): Promise<ApiResponse<TutorialMoveResult>> {
+    const response = await this.authedFetch(`/tutorial/puzzles/${puzzleId}/move`, {
+      method: 'POST',
+      body: JSON.stringify({ plyIndex, from, to, promotion, hintUsed })
+    });
+    return this.handleResponse<ApiResponse<TutorialMoveResult>>(response);
+  }
+
+  /** Hints are fetched on demand so they never ship with the puzzle list. */
+  async getTutorialHint(puzzleId: string): Promise<ApiResponse<{ hint: LocalizedText }>> {
+    const response = await this.authedFetch(`/tutorial/puzzles/${puzzleId}/hint`);
+    return this.handleResponse<ApiResponse<{ hint: LocalizedText }>>(response);
+  }
+
+  async resetTutorialProgress(): Promise<ApiResponse<{ removed: number }>> {
+    const response = await this.authedFetch('/tutorial/reset', { method: 'POST' });
+    return this.handleResponse<ApiResponse<{ removed: number }>>(response);
   }
 
   // Settings

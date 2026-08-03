@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { ArrowRight, Sparkles, Trophy, Users, Zap, BookOpen, Target, Clock } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { AnimatedDemoBoard } from '../components/AnimatedDemoBoard';
 import { ChessPiece } from '../components/ChessPiece';
 import { apiService } from '../services/api.service';
@@ -8,6 +9,10 @@ import { useAuth } from '../context/AuthContext';
 import type { PublicStats } from '../types/admin.types';
 
 export function HomePage() {
+  const { t, i18n } = useTranslation();
+  // Thousands separators differ by language, so the stat counters are grouped
+  // for the active locale rather than the browser's default.
+  const locale = i18n.resolvedLanguage;
   const navigate = useNavigate();
   const { isAuthenticated } = useAuth();
   const [stats, setStats] = useState<PublicStats | null>(null);
@@ -36,23 +41,22 @@ export function HomePage() {
               style={{ animationDelay: '0.1s' }}
             >
               <Sparkles className="w-3.5 h-3.5" />
-              <span>Where strategy meets elegance</span>
+              <span>{t('home.badge')}</span>
             </div>
 
             <h1
               className="font-serif text-5xl sm:text-6xl lg:text-7xl font-semibold leading-[1.05] text-ink-50 text-balance animate-fade-up"
               style={{ animationDelay: '0.2s' }}
             >
-              The timeless art of
-              <span className="block gold-text mt-1">chess, reimagined.</span>
+              {t('home.titleLine1')}
+              <span className="block gold-text mt-1">{t('home.titleLine2')}</span>
             </h1>
 
             <p
               className="mt-7 text-lg text-ink-300 max-w-xl mx-auto lg:mx-0 leading-relaxed animate-fade-up"
               style={{ animationDelay: '0.35s' }}
             >
-              Challenge a real chess engine at ten difficulty levels, or find a live opponent and
-              play in real time. Every move validated, every game tracked.
+              {t('home.subtitle')}
             </p>
 
             <div
@@ -60,7 +64,7 @@ export function HomePage() {
               style={{ animationDelay: '0.5s' }}
             >
               <button onClick={goToPlay} className="btn-gold px-7 py-3.5 inline-flex items-center justify-center gap-2 group">
-                Start Playing
+                {t('home.startPlaying')}
                 <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
               </button>
               <button
@@ -68,7 +72,7 @@ export function HomePage() {
                 className="btn-ghost px-7 py-3.5 inline-flex items-center justify-center gap-2"
               >
                 <BookOpen className="w-4 h-4" />
-                Explore Games
+                {t('home.exploreGames')}
               </button>
             </div>
 
@@ -77,9 +81,9 @@ export function HomePage() {
               style={{ animationDelay: '0.65s' }}
             >
               {[
-                { value: stats ? stats.totalPlayers.toLocaleString() : '—', label: 'Players' },
-                { value: stats ? stats.totalGames.toLocaleString() : '—', label: 'Games' },
-                { value: stats ? stats.gamesInProgress.toLocaleString() : '—', label: 'In Progress' },
+                { value: stats ? stats.totalPlayers.toLocaleString(locale) : '—', label: t('home.statPlayers') },
+                { value: stats ? stats.totalGames.toLocaleString(locale) : '—', label: t('home.statGames') },
+                { value: stats ? stats.gamesInProgress.toLocaleString(locale) : '—', label: t('home.statInProgress') },
               ].map((s) => (
                 <div key={s.label} className="text-center lg:text-left">
                   <div className="font-serif text-3xl font-semibold text-accent-300">{s.value}</div>
@@ -113,7 +117,7 @@ export function HomePage() {
         </div>
 
         <div className="absolute bottom-6 left-1/2 -translate-x-1/2 hidden sm:flex flex-col items-center gap-2 text-ink-500 animate-float-medium">
-          <span className="text-[10px] uppercase tracking-[0.2em]">Scroll</span>
+          <span className="text-[10px] uppercase tracking-[0.2em]">{t('home.scroll')}</span>
           <div className="w-px h-8 bg-gradient-to-b from-accent-400/60 to-transparent" />
         </div>
       </section>
@@ -122,12 +126,12 @@ export function HomePage() {
       <section className="relative py-24 px-5 sm:px-8">
         <div className="max-w-7xl mx-auto">
           <div className="text-center mb-16">
-            <p className="text-xs uppercase tracking-[0.3em] text-accent-400 mb-3 animate-fade-up">Why AI Chess</p>
+            <p className="text-xs uppercase tracking-[0.3em] text-accent-400 mb-3 animate-fade-up">{t('home.whyTitle')}</p>
             <h2
               className="font-serif text-4xl sm:text-5xl font-semibold text-ink-50 text-balance animate-fade-up"
               style={{ animationDelay: '0.1s' }}
             >
-              Crafted for players who love the game
+              {t('home.whyHeading')}
             </h2>
           </div>
 
@@ -135,33 +139,33 @@ export function HomePage() {
             {[
               {
                 icon: Zap,
-                title: 'Real Chess Engine',
-                desc: 'Every move validated by a genuine rules engine — check, checkmate, castling, en passant, promotion, all correct.',
+                title: t('home.features.engineTitle'),
+                desc: t('home.features.engineDesc'),
               },
               {
                 icon: Trophy,
-                title: 'Adjustable AI',
-                desc: 'Ten difficulty levels, from a forgiving beginner opponent to a sharp tactical fighter.',
+                title: t('home.features.aiTitle'),
+                desc: t('home.features.aiDesc'),
               },
               {
                 icon: Users,
-                title: 'Live Multiplayer',
-                desc: 'Get matched with another online player and play in real time, move for move.',
+                title: t('home.features.multiplayerTitle'),
+                desc: t('home.features.multiplayerDesc'),
               },
               {
                 icon: Clock,
-                title: 'Bullet to Classical',
-                desc: 'Choose your tempo — from one-minute bullet to thirty-minute classical games.',
+                title: t('home.features.tempoTitle'),
+                desc: t('home.features.tempoDesc'),
               },
               {
                 icon: Target,
-                title: 'Fair Reconnection',
-                desc: "Drop your connection mid-game? You've got a grace period to return before forfeiting.",
+                title: t('home.features.reconnectTitle'),
+                desc: t('home.features.reconnectDesc'),
               },
               {
                 icon: BookOpen,
-                title: 'Study the Classics',
-                desc: 'Browse legendary games from chess history, from the Opera Game to modern championships.',
+                title: t('home.features.classicsTitle'),
+                desc: t('home.features.classicsDesc'),
               },
             ].map((f, i) => (
               <div
@@ -188,10 +192,10 @@ export function HomePage() {
             className="font-serif text-3xl sm:text-4xl font-medium text-ink-100 leading-snug text-balance -mt-6 animate-fade-up"
             style={{ animationDelay: '0.15s' }}
           >
-            Chess is the gymnasium of the mind.
+            {t('home.quote')}
           </blockquote>
           <p className="mt-5 text-ink-400 text-sm uppercase tracking-[0.2em] animate-fade-up" style={{ animationDelay: '0.3s' }}>
-            — Blaise Pascal
+            {t('home.quoteAuthor')}
           </p>
         </div>
       </section>
@@ -207,13 +211,13 @@ export function HomePage() {
                 <ChessPiece type="q" color="b" size="lg" className="animate-float-medium" />
               </div>
               <h2 className="font-serif text-4xl sm:text-5xl font-semibold text-ink-50 text-balance">
-                Your first move awaits
+                {t('home.ctaHeading')}
               </h2>
               <p className="mt-4 text-ink-300 max-w-lg mx-auto">
-                Set your time control, choose your opponent, and sit at the board in under a minute.
+                {t('home.ctaSubtitle')}
               </p>
               <button onClick={goToPlay} className="btn-gold px-8 py-4 mt-8 inline-flex items-center gap-2 group">
-                Configure Your Game
+                {t('home.ctaButton')}
                 <ArrowRight className="w-4 h-4 transition-transform group-hover:translate-x-1" />
               </button>
             </div>
@@ -227,14 +231,15 @@ export function HomePage() {
 }
 
 function Footer() {
+  const { t } = useTranslation();
   return (
     <footer className="border-t border-ink-800/60 py-10 px-5 sm:px-8">
       <div className="max-w-7xl mx-auto flex flex-col sm:flex-row items-center justify-between gap-4 text-sm text-ink-500">
         <div className="flex items-center gap-2">
           <ChessPiece type="k" color="w" size="sm" />
-          <span className="font-serif text-lg text-ink-300">AI Chess</span>
+          <span className="font-serif text-lg text-ink-300">{t('common.appName')}</span>
         </div>
-        <p>Crafted with reverence for the royal game.</p>
+        <p>{t('home.footerTagline')}</p>
       </div>
     </footer>
   );

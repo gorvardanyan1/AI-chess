@@ -10,7 +10,10 @@
     "lint": "eslint . --ext .ts",
     "lint:fix": "eslint . --ext .ts --fix",
     "type-check": "tsc --noEmit",
-    "seed:admin": "tsx src/scripts/createAdmin.ts"
+    "seed:admin": "tsx src/scripts/createAdmin.ts",
+    "seed:puzzles": "tsx src/scripts/seedPuzzles.ts",
+    "seed:puzzles:full": "tsx src/scripts/seedGeneratedPuzzles.ts",
+    "verify:puzzles": "tsx src/scripts/verifyPuzzles.ts"
   },
   "keywords": [
     "chess",

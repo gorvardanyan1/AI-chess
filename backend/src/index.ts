@@ -17,6 +17,10 @@ import usersRoutes from './infrastructure/http/routes/users.routes';
 import settingsRoutes from './infrastructure/http/routes/settings.routes';
 import gamesRoutes from './infrastructure/http/routes/games.routes';
 import statsRoutes from './infrastructure/http/routes/stats.routes';
+import blockedEmailsRoutes from './infrastructure/http/routes/blockedEmails.routes';
+import puzzlesRoutes from './infrastructure/http/routes/puzzles.routes';
+import levelsRoutes from './infrastructure/http/routes/levels.routes';
+import tutorialRoutes from './infrastructure/http/routes/tutorial.routes';
 
 class App {
   private app: Application;
@@ -84,6 +88,10 @@ class App {
     this.app.use('/api/settings', settingsRoutes);
     this.app.use('/api/games', gamesRoutes);
     this.app.use('/api/stats', statsRoutes);
+    this.app.use('/api/blocked-emails', blockedEmailsRoutes);
+    this.app.use('/api/puzzles', puzzlesRoutes);
+    this.app.use('/api/levels', levelsRoutes);
+    this.app.use('/api/tutorial', tutorialRoutes);
   }
 
   private setupSocketIO(): void {
@@ -108,7 +116,7 @@ class App {
 ╠═══════════════════════════════════════╣
 ║ Environment: ${config.nodeEnv.padEnd(23)} ║
 ║ Port:        ${config.port.toString().padEnd(23)} ║
-║ CORS Origin: ${config.corsOrigin.padEnd(23)} ║
+║ CORS Origin: ${config.corsOrigin.join(', ').padEnd(23)} ║
 ╚═══════════════════════════════════════╝
         `);
       });

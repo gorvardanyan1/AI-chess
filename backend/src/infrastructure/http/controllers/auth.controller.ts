@@ -3,11 +3,14 @@ import { RegisterUserUseCase } from '../../../application/use-cases/auth/Registe
 import { LoginUserUseCase } from '../../../application/use-cases/auth/LoginUser.usecase';
 import { RefreshTokenUseCase } from '../../../application/use-cases/auth/RefreshToken.usecase';
 import { ChangePasswordUseCase } from '../../../application/use-cases/auth/ChangePassword.usecase';
+import { UpdateProfileUseCase } from '../../../application/use-cases/auth/UpdateProfile.usecase';
 import { UserRepository } from '../../database/repositories/UserRepository';
 import { SiteSettingsRepository } from '../../database/repositories/SiteSettingsRepository';
+import { BlockedEmailRepository } from '../../database/repositories/BlockedEmailRepository';
 
 const userRepository = new UserRepository();
 const settingsRepository = new SiteSettingsRepository();
+const blockedEmailRepository = new BlockedEmailRepository();
 
 export class AuthController {
   static async register(req: Request, res: Response): Promise<void> {
@@ -22,7 +25,7 @@ export class AuthController {
         return;
       }
 
-      const useCase = new RegisterUserUseCase(userRepository, settingsRepository);
+      const useCase = new RegisterUserUseCase(userRepository, settingsRepository, blockedEmailRepository);
       const result = await useCase.execute({ username, email, password });
 
       res.status(201).json({
@@ -50,7 +53,7 @@ export class AuthController {
         return;
       }
 
-      const useCase = new LoginUserUseCase(userRepository);
+      const useCase = new LoginUserUseCase(userRepository, blockedEmailRepository);
       const result = await useCase.execute({ email, password });
 
       res.status(200).json({
@@ -125,6 +128,34 @@ export class AuthController {
       res.status(400).json({
         success: false,
         message: error instanceof Error ? error.message : 'Failed to change password',
+      });
+    }
+  }
+
+  static async updateProfile(req: Request, res: Response): Promise<void> {
+    try {
+      if (!req.user) {
+        res.status(401).json({
+          success: false,
+          message: 'Not authenticated',
+        });
+        return;
+      }
+
+      const { username } = req.body;
+
+      const useCase = new UpdateProfileUseCase(userRepository);
+      const user = await useCase.execute(req.user.userId, { username });
+
+      res.status(200).json({
+        success: true,
+        message: 'Profile updated successfully',
+        data: user.toJSON(),
+      });
+    } catch (error) {
+      res.status(400).json({
+        success: false,
+        message: error instanceof Error ? error.message : 'Failed to update profile',
       });
     }
   }

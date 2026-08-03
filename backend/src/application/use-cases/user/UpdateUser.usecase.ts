@@ -1,9 +1,13 @@
 import { IUserRepository } from '../../../domain/repositories/IUserRepository';
+import { IBlockedEmailRepository } from '../../../domain/repositories/IBlockedEmailRepository';
 import { UpdateUserDTO, UserResponseDTO } from '../../dto/user.dto';
 import { UserRole } from '../../../domain/entities/User.entity';
 
 export class UpdateUserUseCase {
-  constructor(private userRepository: IUserRepository) {}
+  constructor(
+    private userRepository: IUserRepository,
+    private blockedEmailRepository: IBlockedEmailRepository
+  ) {}
 
   async execute(userId: string, dto: UpdateUserDTO): Promise<UserResponseDTO> {
     const user = await this.userRepository.findById(userId);
@@ -16,6 +20,10 @@ export class UpdateUserUseCase {
       const existingUser = await this.userRepository.findByEmail(dto.email);
       if (existingUser) {
         throw new Error('Email already in use');
+      }
+      // Reassigning an account onto a blocked address would sidestep the block.
+      if (await this.blockedEmailRepository.isBlocked(dto.email)) {
+        throw new Error('This email address is blocked');
       }
       user.updateEmail(dto.email);
     }

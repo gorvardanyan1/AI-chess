@@ -1,17 +1,23 @@
 import { Crown, Menu, X, LogOut, User as UserIcon, ShieldCheck } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { NavLink, useNavigate } from 'react-router-dom';
+import { useTranslation } from 'react-i18next';
 import { useAuth } from '../context/AuthContext';
+import { LanguageSwitcher } from './LanguageSwitcher';
 
 const LINKS = [
-  { to: '/', label: 'Home', end: true },
-  { to: '/games', label: 'Games', end: false },
-  { to: '/play', label: 'Play', end: false },
+  { to: '/', labelKey: 'nav.home', end: true },
+  { to: '/games', labelKey: 'nav.games', end: false },
+  { to: '/play', labelKey: 'nav.play', end: false },
 ];
 
-const AUTHED_LINKS = [{ to: '/history', label: 'History', end: false }];
+const AUTHED_LINKS = [
+  { to: '/tutorial', labelKey: 'nav.tutorial', end: false },
+  { to: '/history', labelKey: 'nav.history', end: false },
+];
 
 export function Navbar() {
+  const { t } = useTranslation();
   const { user, logout } = useAuth();
   const navigate = useNavigate();
   const [scrolled, setScrolled] = useState(false);
@@ -47,7 +53,7 @@ export function Navbar() {
             <span className="absolute inset-0 bg-accent-400/40 blur-md -z-10 opacity-0 group-hover:opacity-100 transition-opacity duration-500" />
           </span>
           <span className="font-serif text-2xl font-semibold tracking-wide text-ink-50">
-            AI Chess
+            {t('common.appName')}
           </span>
         </button>
 
@@ -59,7 +65,7 @@ export function Navbar() {
               end={l.end}
               className={({ isActive }) => `nav-link text-sm font-medium tracking-wide ${isActive ? 'active' : ''}`}
             >
-              {l.label}
+              {t(l.labelKey)}
             </NavLink>
           ))}
           {user &&
@@ -70,7 +76,7 @@ export function Navbar() {
                 end={l.end}
                 className={({ isActive }) => `nav-link text-sm font-medium tracking-wide ${isActive ? 'active' : ''}`}
               >
-                {l.label}
+                {t(l.labelKey)}
               </NavLink>
             ))}
           {user?.role === 'admin' && (
@@ -79,28 +85,37 @@ export function Navbar() {
               className={({ isActive }) => `nav-link text-sm font-medium tracking-wide inline-flex items-center gap-1.5 ${isActive ? 'active' : ''}`}
             >
               <ShieldCheck className="w-3.5 h-3.5" />
-              Admin
+              {t('nav.admin')}
             </NavLink>
           )}
+          <LanguageSwitcher />
           {user ? (
             <div className="flex items-center gap-3">
-              <div className="flex items-center gap-2 px-3 py-1.5 rounded-full glass">
+              <NavLink
+                to="/profile"
+                title={t('nav.profile')}
+                className={({ isActive }) =>
+                  `flex items-center gap-2 px-3 py-1.5 rounded-full glass transition-colors hover:border-accent-400/60 ${
+                    isActive ? 'border-accent-400/60' : ''
+                  }`
+                }
+              >
                 <UserIcon className="w-4 h-4 text-accent-400" />
                 <span className="text-sm text-ink-200 max-w-[140px] truncate">
                   {user.username}
                 </span>
-              </div>
+              </NavLink>
               <button
                 onClick={handleSignOut}
                 className="btn-ghost px-4 py-2 text-sm inline-flex items-center gap-1.5"
               >
                 <LogOut className="w-3.5 h-3.5" />
-                Sign Out
+                {t('nav.signOut')}
               </button>
             </div>
           ) : (
             <button onClick={() => go('/login')} className="btn-gold px-5 py-2 text-sm">
-              Sign In
+              {t('nav.signIn')}
             </button>
           )}
         </div>
@@ -108,7 +123,7 @@ export function Navbar() {
         <button
           onClick={() => setMobileOpen((v) => !v)}
           className="md:hidden text-ink-200 p-2"
-          aria-label="Menu"
+          aria-label={t('nav.menu')}
         >
           {mobileOpen ? <X className="w-6 h-6" /> : <Menu className="w-6 h-6" />}
         </button>
@@ -128,7 +143,7 @@ export function Navbar() {
               onClick={() => setMobileOpen(false)}
               className={({ isActive }) => `text-left py-2 text-base font-medium ${isActive ? 'text-accent-400' : 'text-ink-200'}`}
             >
-              {l.label}
+              {t(l.labelKey)}
             </NavLink>
           ))}
           {user &&
@@ -140,7 +155,7 @@ export function Navbar() {
                 onClick={() => setMobileOpen(false)}
                 className={({ isActive }) => `text-left py-2 text-base font-medium ${isActive ? 'text-accent-400' : 'text-ink-200'}`}
               >
-                {l.label}
+                {t(l.labelKey)}
               </NavLink>
             ))}
           {user?.role === 'admin' && (
@@ -150,28 +165,37 @@ export function Navbar() {
               className={({ isActive }) => `text-left py-2 text-base font-medium inline-flex items-center gap-1.5 ${isActive ? 'text-accent-400' : 'text-ink-200'}`}
             >
               <ShieldCheck className="w-4 h-4" />
-              Admin
+              {t('nav.admin')}
             </NavLink>
           )}
           {user ? (
             <>
-              <div className="flex items-center gap-2 py-2 text-sm text-ink-300">
+              <NavLink
+                to="/profile"
+                onClick={() => setMobileOpen(false)}
+                className={({ isActive }) =>
+                  `flex items-center gap-2 py-2 text-base font-medium ${isActive ? 'text-accent-400' : 'text-ink-200'}`
+                }
+              >
                 <UserIcon className="w-4 h-4 text-accent-400" />
                 <span className="truncate">{user.username}</span>
-              </div>
+              </NavLink>
               <button
                 onClick={handleSignOut}
                 className="btn-ghost px-5 py-2.5 text-sm inline-flex items-center gap-1.5 justify-center"
               >
                 <LogOut className="w-3.5 h-3.5" />
-                Sign Out
+                {t('nav.signOut')}
               </button>
             </>
           ) : (
             <button onClick={() => go('/login')} className="btn-gold px-5 py-2.5 text-sm mt-1">
-              Sign In
+              {t('nav.signIn')}
             </button>
           )}
+          <div className="pt-2 mt-1 border-t border-ink-800/60">
+            <LanguageSwitcher variant="wide" />
+          </div>
         </div>
       </div>
     </header>

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import type { PieceSymbol } from 'chess.js';
 
 /**
  * Chess pieces are turned on a lathe in real life, so we model them the same way:
@@ -10,7 +11,11 @@ import * as THREE from 'three';
  * piece stands on the board plane (y = 0) growing upwards.
  */
 
-export type PieceType = 'p' | 'n' | 'b' | 'r' | 'q' | 'k';
+/**
+ * Aliased to chess.js's own symbol rather than redeclared, so the geometry
+ * tables cannot silently fall out of step with the piece codes the game uses.
+ */
+export type PieceType = PieceSymbol;
 
 const LATHE_SEGMENTS = 64;
 
@@ -314,10 +319,4 @@ function mergeGeometries(geometries: THREE.BufferGeometry[]): THREE.BufferGeomet
   if (normals.length) result.setAttribute('normal', new THREE.Float32BufferAttribute(normals, 3));
   if (uvs.length) result.setAttribute('uv', new THREE.Float32BufferAttribute(uvs, 2));
   return result;
-}
-
-/** Frees every cached geometry. Only for tests and hot-reload teardown. */
-export function disposePieceGeometries(): void {
-  for (const geometry of geometryCache.values()) geometry.dispose();
-  geometryCache.clear();
 }

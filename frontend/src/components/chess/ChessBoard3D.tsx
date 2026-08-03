@@ -1,4 +1,5 @@
 import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Canvas, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { OrbitControls } from '@react-three/drei';
@@ -7,7 +8,7 @@ import type { OrbitControls as OrbitControlsImpl } from 'three-stdlib';
 import { Board3D } from './three/Board3D';
 import { Piece3D } from './three/Piece3D';
 import { squareToWorld } from './three/boardCoords';
-import type { PieceType } from './three/pieceGeometry';
+import { assignPieceIdentities, type PlacedPiece } from './three/pieceIdentity';
 import { pieceGlyph } from './pieceGlyphs';
 
 interface ChessBoard3DProps {
@@ -75,6 +76,7 @@ function StudioEnvironment() {
 }
 
 export function ChessBoard3D({ fen, orientation, interactive, lastMove, onMove }: ChessBoard3DProps) {
+  const { t } = useTranslation();
   const [selected, setSelected] = useState<Square | null>(null);
   const [pendingPromotion, setPendingPromotion] = useState<{ from: Square; to: Square } | null>(null);
   const controls = useRef<OrbitControlsImpl>(null);
@@ -86,10 +88,14 @@ export function ChessBoard3D({ fen, orientation, interactive, lastMove, onMove }
     return new Set(chess.moves({ square: selected, verbose: true }).map((m) => m.to));
   }, [chess, selected]);
 
-  // A move by either player invalidates the selection; without this a stale
-  // selection would keep its highlight lit after the position changed.
+  // A move by either player invalidates any in-flight interaction. The pending
+  // promotion has to be cleared alongside the selection: if the position changes
+  // while the dialog is open (opponent moved, game ended, a rematch reset the
+  // board), choosing a piece would submit a move for a position that no longer
+  // exists — and the dialog would keep blocking input until the board unmounted.
   useEffect(() => {
     setSelected(null);
+    setPendingPromotion(null);
   }, [fen]);
 
   const inCheckSquare = useMemo(() => {
@@ -104,19 +110,25 @@ export function ChessBoard3D({ fen, orientation, interactive, lastMove, onMove }
   }, [chess]);
 
   /**
-   * Pieces are keyed by square so React reuses the same mesh when a piece moves,
-   * letting it glide. A piece that is captured or that castles simply unmounts
-   * and remounts, which is correct — those are not continuous movements.
+   * Each piece carries a stable id across positions so React keeps one mesh per
+   * physical piece — that is what lets a piece glide to its new square while a
+   * captured one is removed outright instead of being recoloured in place.
+   *
+   * Identities are derived during render and cached against the position they
+   * were computed for. A ref written from useMemo would be corrupted by
+   * StrictMode's double invocation, so the cache is only committed once the
+   * value for a new `fen` has actually been produced, and re-renders at the
+   * same position reuse it untouched.
    */
-  const pieces = useMemo(() => {
-    const list: { square: Square; type: PieceType; color: 'w' | 'b' }[] = [];
-    for (const row of chess.board()) {
-      for (const sq of row) {
-        if (sq) list.push({ square: sq.square, type: sq.type as PieceType, color: sq.color });
-      }
-    }
-    return list;
-  }, [chess]);
+  const identityCache = useRef<{ fen: string; pieces: PlacedPiece[] } | null>(null);
+
+  let pieces: PlacedPiece[];
+  if (identityCache.current?.fen === fen) {
+    pieces = identityCache.current.pieces;
+  } else {
+    pieces = assignPieceIdentities(chess, identityCache.current?.pieces ?? []);
+    identityCache.current = { fen, pieces };
+  }
 
   function handleSquareClick(square: Square) {
     if (!interactive || pendingPromotion) return;
@@ -129,8 +141,12 @@ export function ChessBoard3D({ fen, orientation, interactive, lastMove, onMove }
     }
 
     if (selected && legalTargets.has(square)) {
-      const moving = chess.get(selected);
-      const isPromotion = moving?.type === 'p' && (square[1] === '8' || square[1] === '1');
+      // Ask chess.js whether this move promotes rather than inferring it from the
+      // destination rank — that keeps the rule in one place and stays correct for
+      // en-passant, and for pieces other than pawns reaching the back rank.
+      const isPromotion = chess
+        .moves({ square: selected, verbose: true })
+        .some((m) => m.to === square && !!m.promotion);
 
       if (isPromotion) {
         setPendingPromotion({ from: selected, to: square });
@@ -150,8 +166,12 @@ export function ChessBoard3D({ fen, orientation, interactive, lastMove, onMove }
 
   function choosePromotion(piece: 'q' | 'r' | 'b' | 'n') {
     if (!pendingPromotion) return;
-    onMove(pendingPromotion.from, pendingPromotion.to, piece);
+    const { from, to } = pendingPromotion;
+    // Clear first: the dialog must close exactly once even if onMove throws or
+    // the parent re-renders synchronously, otherwise a second click could send
+    // the same promotion twice.
     setPendingPromotion(null);
+    onMove(from, to, piece);
   }
 
   const cameraZ = orientation === 'white' ? CAMERA_DISTANCE : -CAMERA_DISTANCE;
@@ -217,7 +237,7 @@ export function ChessBoard3D({ fen, orientation, interactive, lastMove, onMove }
               const [x, z] = squareToWorld(piece.square);
               return (
                 <Piece3D
-                  key={piece.square}
+                  key={piece.id}
                   type={piece.type}
                   color={piece.color}
                   position={[x, z]}
@@ -251,12 +271,12 @@ export function ChessBoard3D({ fen, orientation, interactive, lastMove, onMove }
         </Canvas>
       </div>
 
-      <p className="mt-2 text-center text-[11px] text-ink-500">Drag to rotate · scroll to zoom</p>
+      <p className="mt-2 text-center text-[11px] text-ink-500">{t('play.orbitHint')}</p>
 
       {pendingPromotion && (
         <div className="absolute inset-0 z-10 flex items-center justify-center bg-ink-950/70 backdrop-blur-sm rounded-lg animate-fade-in">
           <div className="glass-card rounded-2xl p-6 text-center animate-scale-in">
-            <p className="text-sm font-medium text-ink-200 mb-4">Promote to</p>
+            <p className="text-sm font-medium text-ink-200 mb-4">{t('play.promoteTo')}</p>
             <div className="flex gap-2.5">
               {(['q', 'r', 'b', 'n'] as const).map((piece) => (
                 <button

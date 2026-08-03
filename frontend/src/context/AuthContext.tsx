@@ -9,6 +9,9 @@ interface AuthContextType {
   login: (email: string, password: string) => Promise<void>;
   register: (username: string, email: string, password: string) => Promise<void>;
   logout: () => void;
+  /** Replaces the cached user after a profile edit so the UI (navbar, etc.)
+   * reflects the change without a refetch. */
+  setUser: (user: User) => void;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -87,7 +90,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       isLoading,
       login,
       register,
-      logout
+      logout,
+      setUser
     }}>
       {children}
     </AuthContext.Provider>

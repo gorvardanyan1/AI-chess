@@ -1,7 +1,13 @@
 import { useState, useEffect } from 'react';
 import { apiService } from '../services/api.service';
-import { Edit2, Trash2, ChevronLeft, ChevronRight, Loader2, X } from 'lucide-react';
+import { Edit2, Trash2, ChevronLeft, ChevronRight, Loader2, X, Ban } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
+import { ConfirmDialog } from '../components/ConfirmDialog';
+import { Select } from '../components/Select';
 import type { User } from '../types/admin.types';
+
+/** A destructive action awaiting confirmation in the dialog. */
+type PendingAction = { type: 'delete' | 'block'; user: User };
 
 const ROLE_STYLES: Record<string, string> = {
   admin: 'text-accent-300 border-accent-400/50 bg-accent-500/10',
@@ -10,11 +16,13 @@ const ROLE_STYLES: Record<string, string> = {
 };
 
 export function Users() {
+  const { t } = useTranslation();
   const [users, setUsers] = useState<User[]>([]);
   const [page, setPage] = useState(1);
   const [totalPages, setTotalPages] = useState(1);
   const [isLoading, setIsLoading] = useState(true);
   const [editingUser, setEditingUser] = useState<User | null>(null);
+  const [pending, setPending] = useState<PendingAction | null>(null);
   const [error, setError] = useState('');
 
   useEffect(() => {
@@ -31,20 +39,30 @@ export function Users() {
         setTotalPages(response.data.totalPages);
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to load users');
+      setError(err instanceof Error ? err.message : t('admin.failedToLoadUsers'));
     } finally {
       setIsLoading(false);
     }
   }
 
-  async function handleDelete(id: string) {
-    if (!confirm('Delete this user? This action cannot be undone.')) return;
+  /** Runs whichever action the confirm dialog was opened for. */
+  async function handleConfirm() {
+    if (!pending) return;
+    const { type, user } = pending;
+    setPending(null);
 
     try {
-      await apiService.deleteUser(id);
+      if (type === 'delete') {
+        await apiService.deleteUser(user.id);
+      } else {
+        // Deactivating alongside the block ends the user's current access, not
+        // just their ability to sign up again.
+        await apiService.blockEmail(user.email, undefined, true);
+      }
       void loadUsers();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to delete user');
+      const fallback = type === 'delete' ? t('admin.failedToDeleteUser') : t('admin.failedToBlock');
+      setError(err instanceof Error ? err.message : fallback);
     }
   }
 
@@ -56,16 +74,16 @@ export function Users() {
       setEditingUser(null);
       void loadUsers();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to update user');
+      setError(err instanceof Error ? err.message : t('admin.failedToUpdateUser'));
     }
   }
 
   return (
     <div>
       <header className="mb-8 animate-fade-up">
-        <p className="text-xs uppercase tracking-[0.3em] text-accent-400 mb-2">Manage</p>
-        <h1 className="font-serif text-4xl font-semibold text-ink-50">User Management</h1>
-        <p className="text-ink-400 mt-1">Manage user accounts and permissions</p>
+        <p className="text-xs uppercase tracking-[0.3em] text-accent-400 mb-2">{t('admin.manage')}</p>
+        <h1 className="font-serif text-4xl font-semibold text-ink-50">{t('admin.usersTitle')}</h1>
+        <p className="text-ink-400 mt-1">{t('admin.usersSubtitle')}</p>
       </header>
 
       {error && (
@@ -80,7 +98,7 @@ export function Users() {
       {isLoading ? (
         <div className="flex items-center gap-3 text-ink-300 py-20 justify-center">
           <Loader2 className="w-5 h-5 animate-spin text-accent-400" />
-          Loading users...
+          {t('admin.loadingUsers')}
         </div>
       ) : (
         <>
@@ -89,9 +107,17 @@ export function Users() {
               <table className="w-full text-sm">
                 <thead>
                   <tr className="border-b border-ink-800/60 text-left">
-                    {['Username', 'Email', 'Role', 'Rating', 'Games', 'Status', 'Actions'].map((h) => (
-                      <th key={h} className="px-5 py-3.5 text-[11px] uppercase tracking-wider font-semibold text-ink-400">
-                        {h}
+                    {[
+                      { key: 'user', label: t('admin.colUser') },
+                      { key: 'email', label: t('admin.colEmail') },
+                      { key: 'role', label: t('admin.colRole') },
+                      { key: 'rating', label: t('admin.colRating') },
+                      { key: 'games', label: t('admin.colGames') },
+                      { key: 'status', label: t('admin.colStatus') },
+                      { key: 'actions', label: t('admin.colActions') },
+                    ].map((h) => (
+                      <th key={h.key} className="px-5 py-3.5 text-[11px] uppercase tracking-wider font-semibold text-ink-400">
+                        {h.label}
                       </th>
                     ))}
                   </tr>
@@ -117,21 +143,28 @@ export function Users() {
                           <span
                             className={`w-2 h-2 rounded-full ${user.isActive ? 'bg-sage-500' : 'bg-ink-600'}`}
                           />
-                          {user.isActive ? 'Active' : 'Inactive'}
+                          {user.isActive ? t('admin.active') : t('admin.inactive')}
                         </span>
                       </td>
                       <td className="px-5 py-3.5">
                         <div className="flex items-center gap-2">
                           <button
                             onClick={() => setEditingUser(user)}
-                            title="Edit user"
+                            title={t('common.edit')}
                             className="w-8 h-8 rounded-lg border border-ink-700 text-ink-300 flex items-center justify-center hover:border-accent-400/60 hover:text-accent-300 transition-colors"
                           >
                             <Edit2 className="w-3.5 h-3.5" />
                           </button>
                           <button
-                            onClick={() => void handleDelete(user.id)}
-                            title="Delete user"
+                            onClick={() => setPending({ type: 'block', user })}
+                            title={t('admin.blockEmailAction')}
+                            className="w-8 h-8 rounded-lg border border-ink-700 text-ink-300 flex items-center justify-center hover:border-crimson-500/60 hover:text-crimson-300 transition-colors"
+                          >
+                            <Ban className="w-3.5 h-3.5" />
+                          </button>
+                          <button
+                            onClick={() => setPending({ type: 'delete', user })}
+                            title={t('common.delete')}
                             className="w-8 h-8 rounded-lg border border-ink-700 text-ink-300 flex items-center justify-center hover:border-crimson-500/60 hover:text-crimson-300 transition-colors"
                           >
                             <Trash2 className="w-3.5 h-3.5" />
@@ -153,17 +186,17 @@ export function Users() {
                 className="btn-ghost px-4 py-2 text-sm inline-flex items-center gap-1.5 disabled:opacity-40 disabled:cursor-not-allowed"
               >
                 <ChevronLeft className="w-4 h-4" />
-                Previous
+                {t('admin.previous')}
               </button>
               <span className="font-mono text-sm text-ink-400">
-                Page {page} of {totalPages}
+                {t('admin.page', { page, total: totalPages })}
               </span>
               <button
                 onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
                 disabled={page === totalPages}
                 className="btn-ghost px-4 py-2 text-sm inline-flex items-center gap-1.5 disabled:opacity-40 disabled:cursor-not-allowed"
               >
-                Next
+                {t('admin.next')}
                 <ChevronRight className="w-4 h-4" />
               </button>
             </div>
@@ -173,6 +206,21 @@ export function Users() {
 
       {editingUser && (
         <EditUserModal user={editingUser} onSave={(updates) => void handleSave(updates)} onClose={() => setEditingUser(null)} />
+      )}
+
+      {pending && (
+        <ConfirmDialog
+          destructive
+          title={pending.type === 'delete' ? t('admin.deleteConfirmTitle') : t('admin.blockConfirmTitle')}
+          message={
+            pending.type === 'delete'
+              ? t('admin.deleteConfirm', { username: pending.user.username })
+              : t('admin.blockConfirm', { email: pending.user.email })
+          }
+          confirmLabel={pending.type === 'delete' ? t('admin.confirmDelete') : t('admin.confirmBlock')}
+          onConfirm={() => void handleConfirm()}
+          onCancel={() => setPending(null)}
+        />
       )}
     </div>
   );
@@ -185,6 +233,7 @@ interface EditUserModalProps {
 }
 
 function EditUserModal({ user, onSave, onClose }: EditUserModalProps) {
+  const { t } = useTranslation();
   const [username, setUsername] = useState(user.username);
   const [email, setEmail] = useState(user.email);
   const [role, setRole] = useState(user.role);
@@ -205,11 +254,11 @@ function EditUserModal({ user, onSave, onClose }: EditUserModalProps) {
         className="relative glass-card rounded-3xl max-w-md w-full p-8 animate-scale-in"
         onClick={(e) => e.stopPropagation()}
       >
-        <h2 className="font-serif text-2xl font-semibold text-ink-50 mb-6">Edit User</h2>
+        <h2 className="font-serif text-2xl font-semibold text-ink-50 mb-6">{t('admin.editUser')}</h2>
         <form onSubmit={handleSubmit} className="space-y-5">
           <div>
             <label htmlFor="username" className="block text-xs uppercase tracking-wider text-ink-400 mb-2">
-              Username
+              {t('auth.username')}
             </label>
             <input
               id="username"
@@ -223,7 +272,7 @@ function EditUserModal({ user, onSave, onClose }: EditUserModalProps) {
 
           <div>
             <label htmlFor="email" className="block text-xs uppercase tracking-wider text-ink-400 mb-2">
-              Email
+              {t('auth.email')}
             </label>
             <input
               id="email"
@@ -237,18 +286,19 @@ function EditUserModal({ user, onSave, onClose }: EditUserModalProps) {
 
           <div>
             <label htmlFor="role" className="block text-xs uppercase tracking-wider text-ink-400 mb-2">
-              Role
+              {t('admin.colRole')}
             </label>
-            <select
+            <Select
               id="role"
               value={role}
-              onChange={(e) => setRole(e.target.value as User['role'])}
-              className="w-full glass rounded-xl px-4 py-3 text-sm text-ink-100 focus:outline-none focus:border-accent-400/60 transition-colors"
-            >
-              <option value="user">User</option>
-              <option value="admin">Admin</option>
-              <option value="manager">Manager</option>
-            </select>
+              onChange={setRole}
+              ariaLabel={t('admin.colRole')}
+              options={[
+                { value: 'user', label: t('admin.roleUser') },
+                { value: 'admin', label: t('admin.roleAdmin') },
+                { value: 'manager', label: t('admin.roleManager') },
+              ]}
+            />
           </div>
 
           <label className="flex items-center gap-3 cursor-pointer">
@@ -259,15 +309,15 @@ function EditUserModal({ user, onSave, onClose }: EditUserModalProps) {
               onChange={(e) => setIsActive(e.target.checked)}
               className="w-4 h-4 accent-accent-400"
             />
-            <span className="text-sm text-ink-200">Active account</span>
+            <span className="text-sm text-ink-200">{t('admin.accountActive')}</span>
           </label>
 
           <div className="flex gap-3 pt-2">
             <button type="button" onClick={onClose} className="btn-ghost flex-1 py-3 text-sm">
-              Cancel
+              {t('common.cancel')}
             </button>
             <button type="submit" className="btn-gold flex-1 py-3 text-sm">
-              Save changes
+              {t('admin.saveChanges')}
             </button>
           </div>
         </form>

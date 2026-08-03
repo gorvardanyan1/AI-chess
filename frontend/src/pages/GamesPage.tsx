@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Search, Star, Clock, ChevronRight, X, ArrowLeft } from 'lucide-react';
 import { AnimatedBackground } from '../components/AnimatedBackground';
 import { DemoBoard, type DemoSquare } from '../components/AnimatedDemoBoard';
@@ -16,9 +17,17 @@ interface FamousGame {
   rating: number;
   featured: boolean;
   era: string;
-  description: string;
   board: DemoSquare[][];
 }
+
+const DESCRIPTION_KEYS: Record<string, string> = {
+  opera: 'games.descriptions.opera',
+  immortal: 'games.descriptions.immortal',
+  evergreen: 'games.descriptions.evergreen',
+  'kasparov-topalov': 'games.descriptions.kasparovTopalov',
+  'byrne-fischer': 'games.descriptions.byrneFischer',
+  'carlsen-anand': 'games.descriptions.carlsenAnand',
+};
 
 const EMPTY: DemoSquare[][] = Array.from({ length: 8 }, () =>
   Array.from({ length: 8 }, () => ({ piece: null as DemoSquare['piece'] }))
@@ -45,8 +54,6 @@ const GAMES: FamousGame[] = [
     rating: 4.9,
     featured: true,
     era: 'Romantic',
-    description:
-      'Played during an opera in Paris, this game is a textbook demonstration of rapid development and coordination. Morphy sacrifices to expose the king, finishing with a picturesque mate.',
     board: positionFrom([
       [0, 4, { type: 'k', color: 'b' }],
       [0, 7, { type: 'r', color: 'b' }],
@@ -75,8 +82,6 @@ const GAMES: FamousGame[] = [
     rating: 4.8,
     featured: true,
     era: 'Romantic',
-    description:
-      'Anderssen gave up both rooks, a bishop, and his queen — then checkmated with three minor pieces. One of the most celebrated combinations ever played.',
     board: positionFrom([
       [0, 4, { type: 'k', color: 'b' }],
       [1, 4, { type: 'p', color: 'b' }],
@@ -103,8 +108,6 @@ const GAMES: FamousGame[] = [
     rating: 4.7,
     featured: false,
     era: 'Romantic',
-    description:
-      'A sparkling attacking game culminating in a mate combination Steinitz called "evergreen." A model of king-hunt aggression.',
     board: positionFrom([
       [0, 4, { type: 'k', color: 'b' }],
       [0, 6, { type: 'r', color: 'b' }],
@@ -130,8 +133,6 @@ const GAMES: FamousGame[] = [
     rating: 4.9,
     featured: true,
     era: 'Modern',
-    description:
-      'Kasparov hunted the king across the board in a rook sacrifice of breathtaking depth. Widely considered one of the greatest games ever played.',
     board: positionFrom([
       [1, 7, { type: 'k', color: 'b' }],
       [2, 5, { type: 'p', color: 'b' }],
@@ -155,8 +156,6 @@ const GAMES: FamousGame[] = [
     rating: 4.8,
     featured: false,
     era: 'Modern',
-    description:
-      'Thirteen-year-old Fischer sacrificed his queen for long-term positional compensation and ground out a masterpiece. The game that announced a genius.',
     board: positionFrom([
       [0, 4, { type: 'k', color: 'w' }],
       [1, 4, { type: 'p', color: 'w' }],
@@ -180,8 +179,6 @@ const GAMES: FamousGame[] = [
     rating: 4.6,
     featured: false,
     era: 'Modern',
-    description:
-      'Game 5 of the World Championship. Carlsen ground down the endgame with patient technique, a hallmark of his style.',
     board: positionFrom([
       [1, 5, { type: 'k', color: 'b' }],
       [2, 4, { type: 'p', color: 'b' }],
@@ -196,6 +193,7 @@ const GAMES: FamousGame[] = [
 const ERAS = ['All', 'Romantic', 'Modern'];
 
 export function GamesPage() {
+  const { t } = useTranslation();
   const [query, setQuery] = useState('');
   const [era, setEra] = useState('All');
   const [selected, setSelected] = useState<FamousGame | null>(null);
@@ -217,12 +215,12 @@ export function GamesPage() {
       <AnimatedBackground />
       <div className="max-w-7xl mx-auto">
         <div className="text-center mb-12">
-          <p className="text-xs uppercase tracking-[0.3em] text-accent-400 mb-3 animate-fade-up">The Archive</p>
+          <p className="text-xs uppercase tracking-[0.3em] text-accent-400 mb-3 animate-fade-up">{t('games.eyebrow')}</p>
           <h1 className="font-serif text-5xl sm:text-6xl font-semibold text-ink-50 text-balance animate-fade-up" style={{ animationDelay: '0.1s' }}>
-            Legendary Games
+            {t('games.title')}
           </h1>
           <p className="mt-4 text-ink-300 max-w-xl mx-auto animate-fade-up" style={{ animationDelay: '0.2s' }}>
-            Revisit the encounters that shaped chess history. Each one a lesson in beauty and will.
+            {t('games.subtitle')}
           </p>
         </div>
 
@@ -232,7 +230,7 @@ export function GamesPage() {
             <input
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="Search by player, opening, or title..."
+              placeholder={t('games.search')}
               className="w-full glass rounded-full pl-11 pr-4 py-3 text-sm text-ink-100 placeholder:text-ink-500 focus:outline-none focus:border-accent-400/60 transition-colors"
             />
           </div>
@@ -245,7 +243,7 @@ export function GamesPage() {
                   era === e ? 'bg-accent-400 text-ink-950' : 'glass text-ink-300 hover:text-ink-100'
                 }`}
               >
-                {e}
+                {e === 'All' ? t('games.allEras') : t(`games.eras.${e}`)}
               </button>
             ))}
           </div>
@@ -267,11 +265,11 @@ export function GamesPage() {
                 {g.featured && (
                   <div className="absolute top-3 left-3 flex items-center gap-1 px-2.5 py-1 rounded-full bg-accent-400/90 text-ink-950 text-[10px] font-semibold uppercase tracking-wider">
                     <Star className="w-3 h-3 fill-ink-950" />
-                    Featured
+                    {t('games.featured')}
                   </div>
                 )}
                 <div className="absolute top-3 right-3 px-2.5 py-1 rounded-full glass text-[10px] font-semibold uppercase tracking-wider text-ink-300">
-                  {g.era}
+                  {t(`games.eras.${g.era}`)}
                 </div>
               </div>
 
@@ -307,7 +305,7 @@ export function GamesPage() {
           ))}
         </div>
 
-        {filtered.length === 0 && <div className="text-center py-20 text-ink-400">No games match your search.</div>}
+        {filtered.length === 0 && <div className="text-center py-20 text-ink-400">{t('games.noResults')}</div>}
       </div>
 
       {selected && <GameDetail game={selected} onClose={() => setSelected(null)} />}
@@ -316,6 +314,7 @@ export function GamesPage() {
 }
 
 function GameDetail({ game, onClose }: { game: FamousGame; onClose: () => void }) {
+  const { t } = useTranslation();
   return (
     <div className="fixed inset-0 z-[60] flex items-center justify-center p-4 animate-fade-in" onClick={onClose}>
       <div className="absolute inset-0 bg-ink-950/80 backdrop-blur-sm" />
@@ -354,11 +353,11 @@ function GameDetail({ game, onClose }: { game: FamousGame; onClose: () => void }
           <div className="p-8 md:p-10">
             <button onClick={onClose} className="text-ink-400 hover:text-ink-100 transition-colors flex items-center gap-1 text-sm mb-3">
               <ArrowLeft className="w-4 h-4" />
-              Back
+              {t('common.back')}
             </button>
             <div className="flex items-center gap-2 mb-2">
               <span className="px-2.5 py-1 rounded-full bg-accent-500/15 text-accent-300 text-[10px] font-semibold uppercase tracking-wider">
-                {game.era} Era
+                {t('games.eraSuffix', { era: t(`games.eras.${game.era}`) })}
               </span>
               <span className="px-2.5 py-1 rounded-full glass text-ink-300 text-[10px] font-semibold uppercase tracking-wider">
                 {game.opening}
@@ -371,19 +370,19 @@ function GameDetail({ game, onClose }: { game: FamousGame; onClose: () => void }
 
             <div className="grid grid-cols-3 gap-3 mt-6">
               {[
-                { label: 'Moves', value: game.moves },
-                { label: 'Result', value: game.result },
-                { label: 'Rating', value: `★ ${game.rating}` },
+                { key: 'moves', label: t('games.moves'), value: game.moves },
+                { key: 'result', label: t('games.result'), value: game.result },
+                { key: 'rating', label: t('games.rating'), value: `★ ${game.rating}` },
               ].map((s) => (
-                <div key={s.label} className="glass rounded-xl p-3 text-center">
+                <div key={s.key} className="glass rounded-xl p-3 text-center">
                   <div className="font-serif text-xl font-semibold text-accent-300">{s.value}</div>
                   <div className="text-[10px] text-ink-400 uppercase tracking-wider mt-0.5">{s.label}</div>
                 </div>
               ))}
             </div>
 
-            <h3 className="text-xs uppercase tracking-[0.2em] text-ink-400 mt-7 mb-2">About this game</h3>
-            <p className="text-ink-300 leading-relaxed">{game.description}</p>
+            <h3 className="text-xs uppercase tracking-[0.2em] text-ink-400 mt-7 mb-2">{t('games.about')}</h3>
+            <p className="text-ink-300 leading-relaxed">{t(DESCRIPTION_KEYS[game.id])}</p>
           </div>
         </div>
       </div>

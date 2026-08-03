@@ -1,6 +1,7 @@
 import { User, UserRole } from '../../../domain/entities/User.entity';
 import { IUserRepository } from '../../../domain/repositories/IUserRepository';
 import { ISiteSettingsRepository } from '../../../domain/repositories/ISiteSettingsRepository';
+import { IBlockedEmailRepository } from '../../../domain/repositories/IBlockedEmailRepository';
 import { PasswordService } from '../../services/password.service';
 import { JwtService } from '../../services/jwt.service';
 import { RegisterDTO, AuthResponseDTO } from '../../dto/auth.dto';
@@ -8,7 +9,8 @@ import { RegisterDTO, AuthResponseDTO } from '../../dto/auth.dto';
 export class RegisterUserUseCase {
   constructor(
     private userRepository: IUserRepository,
-    private settingsRepository: ISiteSettingsRepository
+    private settingsRepository: ISiteSettingsRepository,
+    private blockedEmailRepository: IBlockedEmailRepository
   ) {}
 
   async execute(dto: RegisterDTO): Promise<AuthResponseDTO> {
@@ -16,6 +18,13 @@ export class RegisterUserUseCase {
     const settings = await this.settingsRepository.getOrCreateDefault();
     if (!settings.allowRegistration) {
       throw new Error('Registration is currently disabled');
+    }
+
+    // Addresses an admin has blocked can never register again. The message is
+    // deliberately the same one used for an address that is already taken, so
+    // the endpoint doesn't confirm to an outsider that a block exists.
+    if (await this.blockedEmailRepository.isBlocked(dto.email)) {
+      throw new Error('This email address cannot be used to register');
     }
 
     // Validate password strength

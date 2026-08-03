@@ -1,4 +1,5 @@
 import { Box, Grid2x2 } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import type { BoardView } from '../../hooks/useBoardView';
 
 interface BoardViewToggleProps {
@@ -6,15 +7,16 @@ interface BoardViewToggleProps {
   onChange: (view: BoardView) => void;
 }
 
-const OPTIONS: { id: BoardView; label: string; icon: React.ComponentType<{ className?: string }> }[] = [
-  { id: '2d', label: '2D', icon: Grid2x2 },
-  { id: '3d', label: '3D', icon: Box },
+const OPTIONS: { id: BoardView; labelKey: string; icon: React.ComponentType<{ className?: string }> }[] = [
+  { id: '2d', labelKey: 'play.view2D', icon: Grid2x2 },
+  { id: '3d', labelKey: 'play.view3D', icon: Box },
 ];
 
 export function BoardViewToggle({ view, onChange }: BoardViewToggleProps) {
+  const { t } = useTranslation();
   return (
-    <div className="inline-flex items-center gap-1 p-1 rounded-full glass" role="group" aria-label="Board view">
-      {OPTIONS.map(({ id, label, icon: Icon }) => {
+    <div className="inline-flex items-center gap-1 p-1 rounded-full glass" role="group" aria-label={t('play.boardView')}>
+      {OPTIONS.map(({ id, labelKey, icon: Icon }) => {
         const active = view === id;
         return (
           <button
@@ -29,7 +31,7 @@ export function BoardViewToggle({ view, onChange }: BoardViewToggleProps) {
             }`}
           >
             <Icon className="w-3.5 h-3.5" />
-            {label}
+            {t(labelKey)}
           </button>
         );
       })}

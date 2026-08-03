@@ -1,10 +1,13 @@
 import { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Loader2, Bot, Users, Crown, Minus, X as XIcon, ChevronRight } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { AnimatedBackground } from '../components/AnimatedBackground';
 import { apiService } from '../services/api.service';
 import { useAuth } from '../context/AuthContext';
+import type { TFunction } from 'i18next';
 import type { Game, PlayerColor } from '../types/game.types';
+import { translateResultReason } from '../i18n/resultReason';
 
 type Outcome = 'win' | 'loss' | 'draw' | 'ongoing';
 
@@ -22,25 +25,26 @@ const OUTCOME_STYLES: Record<Outcome, string> = {
   ongoing: 'text-accent-300 border-accent-400/50 bg-accent-500/10',
 };
 
-const OUTCOME_LABEL: Record<Outcome, string> = {
-  win: 'Win',
-  loss: 'Loss',
-  draw: 'Draw',
-  ongoing: 'In progress',
+const OUTCOME_LABEL_KEY: Record<Outcome, string> = {
+  win: 'history.outcomeWin',
+  loss: 'history.outcomeLoss',
+  draw: 'history.outcomeDraw',
+  ongoing: 'history.outcomeOngoing',
 };
 
-function opponentLabel(game: Game, myColor: PlayerColor | null): string {
+function opponentLabel(game: Game, myColor: PlayerColor | null, t: TFunction): string {
+  const level = game.aiDifficulty ?? '?';
   if (myColor === 'white') {
-    return game.isBlackAI ? `AI (level ${game.aiDifficulty ?? '?'})` : 'Opponent';
+    return game.isBlackAI ? t('history.aiOpponent', { level }) : t('history.humanOpponent');
   }
   if (myColor === 'black') {
-    return game.isWhiteAI ? `AI (level ${game.aiDifficulty ?? '?'})` : 'Opponent';
+    return game.isWhiteAI ? t('history.aiOpponent', { level }) : t('history.humanOpponent');
   }
-  return 'Unknown';
+  return t('common.unknown');
 }
 
-function formatDate(iso: string): string {
-  return new Date(iso).toLocaleDateString(undefined, {
+function formatDate(iso: string, locale: string | undefined): string {
+  return new Date(iso).toLocaleDateString(locale, {
     month: 'short',
     day: 'numeric',
     year: 'numeric',
@@ -48,6 +52,7 @@ function formatDate(iso: string): string {
 }
 
 export function HistoryPage() {
+  const { t, i18n } = useTranslation();
   const { user } = useAuth();
   const navigate = useNavigate();
   const [games, setGames] = useState<Game[]>([]);
@@ -66,10 +71,10 @@ export function HistoryPage() {
       if (response.success && response.data) {
         setGames(response.data);
       } else {
-        setError(response.message || 'Failed to load game history');
+        setError(response.message || t('history.failedToLoad'));
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to load game history');
+      setError(err instanceof Error ? err.message : t('history.failedToLoad'));
     } finally {
       setIsLoading(false);
     }
@@ -88,12 +93,12 @@ export function HistoryPage() {
       <AnimatedBackground />
       <div className="max-w-5xl mx-auto">
         <div className="text-center mb-10">
-          <p className="text-xs uppercase tracking-[0.3em] text-accent-400 mb-3 animate-fade-up">Your Record</p>
+          <p className="text-xs uppercase tracking-[0.3em] text-accent-400 mb-3 animate-fade-up">{t('history.yourRecord')}</p>
           <h1 className="font-serif text-5xl sm:text-6xl font-semibold text-ink-50 animate-fade-up" style={{ animationDelay: '0.1s' }}>
-            Game History
+            {t('history.title')}
           </h1>
           <p className="mt-4 text-ink-300 max-w-xl mx-auto animate-fade-up" style={{ animationDelay: '0.2s' }}>
-            Every game you've played, win or lose.
+            {t('history.subtitle')}
           </p>
         </div>
 
@@ -101,15 +106,15 @@ export function HistoryPage() {
           <div className="grid grid-cols-3 gap-4 max-w-md mx-auto mb-10 animate-fade-up" style={{ animationDelay: '0.25s' }}>
             <div className="glass-card rounded-2xl p-4 text-center">
               <div className="font-serif text-2xl font-semibold text-sage-400">{wins}</div>
-              <div className="text-[11px] uppercase tracking-wider text-ink-400 mt-1">Wins</div>
+              <div className="text-[11px] uppercase tracking-wider text-ink-400 mt-1">{t('history.wins')}</div>
             </div>
             <div className="glass-card rounded-2xl p-4 text-center">
               <div className="font-serif text-2xl font-semibold text-crimson-400">{losses}</div>
-              <div className="text-[11px] uppercase tracking-wider text-ink-400 mt-1">Losses</div>
+              <div className="text-[11px] uppercase tracking-wider text-ink-400 mt-1">{t('history.losses')}</div>
             </div>
             <div className="glass-card rounded-2xl p-4 text-center">
               <div className="font-serif text-2xl font-semibold text-ink-300">{draws}</div>
-              <div className="text-[11px] uppercase tracking-wider text-ink-400 mt-1">Draws</div>
+              <div className="text-[11px] uppercase tracking-wider text-ink-400 mt-1">{t('history.draws')}</div>
             </div>
           </div>
         )}
@@ -123,13 +128,13 @@ export function HistoryPage() {
         {isLoading ? (
           <div className="flex items-center gap-3 text-ink-300 py-20 justify-center">
             <Loader2 className="w-5 h-5 animate-spin text-accent-400" />
-            Loading game history...
+            {t('history.loading')}
           </div>
         ) : games.length === 0 ? (
           <div className="text-center py-20">
-            <p className="text-ink-400 mb-6">You haven't played any games yet.</p>
+            <p className="text-ink-400 mb-6">{t('history.empty')}</p>
             <button onClick={() => void navigate('/play')} className="btn-gold px-6 py-3 text-sm">
-              Play your first game
+              {t('history.playFirst')}
             </button>
           </div>
         ) : (
@@ -138,9 +143,16 @@ export function HistoryPage() {
               <table className="w-full text-sm">
                 <thead>
                   <tr className="border-b border-ink-800/60 text-left">
-                    {['Opponent', 'Result', 'Time Control', 'Moves', 'Date', ''].map((h) => (
-                      <th key={h} className="px-5 py-3.5 text-[11px] uppercase tracking-wider font-semibold text-ink-400">
-                        {h}
+                    {[
+                      { key: 'opponent', label: t('history.colOpponent') },
+                      { key: 'result', label: t('history.colResult') },
+                      { key: 'timeControl', label: t('history.colTimeControl') },
+                      { key: 'moves', label: t('history.colMoves') },
+                      { key: 'date', label: t('history.colDate') },
+                      { key: 'chevron', label: '' },
+                    ].map((h) => (
+                      <th key={h.key} className="px-5 py-3.5 text-[11px] uppercase tracking-wider font-semibold text-ink-400">
+                        {h.label}
                       </th>
                     ))}
                   </tr>
@@ -159,7 +171,7 @@ export function HistoryPage() {
                         <td className="px-5 py-4 text-ink-100">
                           <span className="inline-flex items-center gap-2">
                             {vsAI ? <Bot className="w-4 h-4 text-ink-400" /> : <Users className="w-4 h-4 text-ink-400" />}
-                            {opponentLabel(game, myColor)}
+                            {opponentLabel(game, myColor, t)}
                           </span>
                         </td>
                         <td className="px-5 py-4">
@@ -169,19 +181,19 @@ export function HistoryPage() {
                             {outcome === 'win' && <Crown className="w-3 h-3" />}
                             {outcome === 'loss' && <XIcon className="w-3 h-3" />}
                             {outcome === 'draw' && <Minus className="w-3 h-3" />}
-                            {OUTCOME_LABEL[outcome]}
+                            {t(OUTCOME_LABEL_KEY[outcome])}
                           </span>
                           {game.status === 'completed' && game.resultReason && (
                             <span className="ml-2 text-xs text-ink-500 capitalize">
-                              {game.resultReason.replace(/_/g, ' ')}
+                              {translateResultReason(t, game.resultReason)}
                             </span>
                           )}
                         </td>
                         <td className="px-5 py-4 text-ink-300">
-                          {game.timeControl ? `${game.timeControl.initial / 60}+${game.timeControl.increment}` : 'Unlimited'}
+                          {game.timeControl ? `${game.timeControl.initial / 60}+${game.timeControl.increment}` : t('common.unlimited')}
                         </td>
                         <td className="px-5 py-4 text-ink-300">{game.moves.length}</td>
-                        <td className="px-5 py-4 text-ink-400">{formatDate(game.createdAt)}</td>
+                        <td className="px-5 py-4 text-ink-400">{formatDate(game.createdAt, i18n.resolvedLanguage)}</td>
                         <td className="px-5 py-4 text-right">
                           <ChevronRight className="w-4 h-4 text-ink-500 inline-block" />
                         </td>

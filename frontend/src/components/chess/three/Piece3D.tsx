@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
+import type { Color } from 'chess.js';
+import { acquireHoverCursor } from './hoverCursor';
 import {
   KNIGHT_HEAD_Y,
   PIECE_HEIGHT,
@@ -20,7 +22,7 @@ import {
 
 interface Piece3DProps {
   type: PieceType;
-  color: 'w' | 'b';
+  color: Color;
   position: [number, number];
   selected: boolean;
   inCheck: boolean;
@@ -61,6 +63,10 @@ const PIECE_SCALE = 1.5;
 const GLIDE_SPEED = 7.5;
 const ARC_HEIGHT = 0.45;
 
+/** How far a selected piece rises off its square, and how quickly it gets there. */
+const SELECTED_LIFT = 0.18;
+const LIFT_SPEED = 12;
+
 export function Piece3D({
   type,
   color,
@@ -73,6 +79,27 @@ export function Piece3D({
   const group = useRef<THREE.Group>(null);
   const target = useRef(new THREE.Vector3(position[0], 0, position[1]));
   const hasEntered = useRef(false);
+  const liftY = useRef(0);
+  const releaseCursor = useRef<(() => void) | null>(null);
+
+  // A hovered piece can be captured and unmounted before pointer-out fires, so
+  // the cursor claim has to be released here too or it would never be given up.
+  useEffect(
+    () => () => {
+      releaseCursor.current?.();
+      releaseCursor.current = null;
+    },
+    []
+  );
+
+  // Losing interactivity (opponent's turn, game over) also has to drop the
+  // claim — no pointer-out arrives when the piece simply stops responding.
+  useEffect(() => {
+    if (!interactive) {
+      releaseCursor.current?.();
+      releaseCursor.current = null;
+    }
+  }, [interactive]);
 
   // Each piece clones the shared material so it can carry its own highlight
   // without the emissive change bleeding onto every other piece of that colour.
@@ -108,20 +135,35 @@ export function Piece3D({
     const mesh = group.current;
     if (!mesh) return;
 
-    const distance = mesh.position.distanceTo(target.current);
+    // A tab left in the background can hand back a multi-second delta on resume;
+    // clamping keeps the easing stable instead of teleporting the piece.
+    const step = Math.min(delta, 0.1);
+
+    // Travel is tracked on the horizontal plane only. Measuring the full 3D
+    // distance would include the piece's own lift, so a selected piece would
+    // never settle: the lift would keep the distance above the rest threshold.
+    const dx = target.current.x - mesh.position.x;
+    const dz = target.current.z - mesh.position.z;
+    const distance = Math.hypot(dx, dz);
+
     if (distance > 0.001) {
       // Frame-rate independent easing: the same fraction of the remaining
       // distance is covered per second regardless of how fast the display runs.
-      const t = 1 - Math.exp(-GLIDE_SPEED * delta);
-      mesh.position.lerp(target.current, t);
-      // Lift the piece over the board mid-travel, the way a hand would.
-      mesh.position.y = Math.sin(Math.min(distance / 2, 1) * Math.PI) * ARC_HEIGHT;
+      const t = 1 - Math.exp(-GLIDE_SPEED * step);
+      mesh.position.x += dx * t;
+      mesh.position.z += dz * t;
     } else {
-      mesh.position.copy(target.current);
+      mesh.position.x = target.current.x;
+      mesh.position.z = target.current.z;
     }
 
-    const lift = selected ? 0.18 : 0;
-    mesh.position.y += lift * (1 - Math.exp(-12 * delta));
+    // Height is composed each frame from two independent parts: the arc over the
+    // board while travelling, and the steady lift while selected. Easing `y`
+    // directly would fight the arc, and never reach the lift height at rest.
+    const travelArc = Math.sin(Math.min(distance / 2, 1) * Math.PI) * ARC_HEIGHT;
+    const targetLift = selected ? SELECTED_LIFT : 0;
+    liftY.current += (targetLift - liftY.current) * (1 - Math.exp(-LIFT_SPEED * step));
+    mesh.position.y = travelArc + liftY.current;
   });
 
   return (
@@ -135,10 +177,11 @@ export function Piece3D({
       onPointerOver={(e) => {
         if (!interactive) return;
         e.stopPropagation();
-        document.body.style.cursor = 'pointer';
+        if (!releaseCursor.current) releaseCursor.current = acquireHoverCursor();
       }}
       onPointerOut={() => {
-        document.body.style.cursor = 'auto';
+        releaseCursor.current?.();
+        releaseCursor.current = null;
       }}
     >
       {/* Knights face their opponent, so black's are rotated to look the other way. */}

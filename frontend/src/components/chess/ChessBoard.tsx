@@ -1,4 +1,5 @@
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
+import { useTranslation } from 'react-i18next';
 import { Chess, Square } from 'chess.js';
 import { pieceGlyph } from './pieceGlyphs';
 
@@ -8,16 +9,35 @@ interface ChessBoardProps {
   interactive: boolean;
   lastMove?: { from: string; to: string };
   onMove: (from: string, to: string, promotion?: string) => void;
+  /** Caps the per-square size. Admin dialogs need a smaller board than the
+   * game page so it fits beside a side panel. */
+  maxSquarePx?: number;
 }
 
 const FILES = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'];
 const RANKS = ['8', '7', '6', '5', '4', '3', '2', '1'];
 
-export function ChessBoard({ fen, orientation, interactive, lastMove, onMove }: ChessBoardProps) {
+export function ChessBoard({
+  fen,
+  orientation,
+  interactive,
+  lastMove,
+  onMove,
+  maxSquarePx = 76,
+}: ChessBoardProps) {
+  const { t } = useTranslation();
   const [selected, setSelected] = useState<Square | null>(null);
   const [pendingPromotion, setPendingPromotion] = useState<{ from: Square; to: Square } | null>(null);
 
   const chess = useMemo(() => new Chess(fen), [fen]);
+
+  // Any position change invalidates an in-flight interaction. Without this a
+  // promotion dialog left open when the opponent moves would submit a move for
+  // a position that no longer exists, and keep blocking input until unmount.
+  useEffect(() => {
+    setSelected(null);
+    setPendingPromotion(null);
+  }, [fen]);
 
   const legalTargets = useMemo(() => {
     if (!selected) return new Set<string>();
@@ -101,7 +121,7 @@ export function ChessBoard({ fen, orientation, interactive, lastMove, onMove }: 
                 className={`relative aspect-square flex items-center justify-center transition-colors duration-200 ${
                   isDark ? 'bg-board-dark' : 'bg-board-light'
                 } ${interactive ? 'cursor-pointer' : 'cursor-default'}`}
-                style={{ width: 'clamp(32px, 8.5vw, 76px)' }}
+                style={{ width: `clamp(32px, 8.5vw, ${maxSquarePx}px)` }}
               >
                 {isLastMove && <div className="absolute inset-0 bg-accent-400/25" />}
                 {isCheck && <div className="absolute inset-0 bg-crimson-500/40" />}
@@ -109,7 +129,9 @@ export function ChessBoard({ fen, orientation, interactive, lastMove, onMove }: 
 
                 {piece && (
                   <span
-                    className={`piece-glyph text-[clamp(20px,5.8vw,54px)] ${
+                    // Glyph tracks the square size, so it must respect the same cap.
+                    style={{ fontSize: `clamp(20px, 5.8vw, ${Math.round(maxSquarePx * 0.71)}px)` }}
+                    className={`piece-glyph ${
                       piece.color === 'w' ? 'piece-white' : 'piece-black'
                     } drop-shadow-md transition-transform duration-200 ${isSelected ? 'scale-110' : 'scale-100'}`}
                   >
@@ -151,7 +173,7 @@ export function ChessBoard({ fen, orientation, interactive, lastMove, onMove }: 
       {pendingPromotion && (
         <div className="absolute inset-0 z-10 flex items-center justify-center bg-ink-950/70 backdrop-blur-sm rounded-lg animate-fade-in">
           <div className="glass-card rounded-2xl p-6 text-center animate-scale-in">
-            <p className="text-sm font-medium text-ink-200 mb-4">Promote to</p>
+            <p className="text-sm font-medium text-ink-200 mb-4">{t('play.promoteTo')}</p>
             <div className="flex gap-2.5">
               {(['q', 'r', 'b', 'n'] as const).map((piece) => (
                 <button

@@ -33,6 +33,22 @@ export interface SiteSettings {
   };
 }
 
+export interface BlockedEmail {
+  id: string;
+  email: string;
+  reason?: string;
+  blockedBy: string;
+  createdAt: string;
+}
+
+export interface BlockedEmailList {
+  blocked: BlockedEmail[];
+  total: number;
+  page: number;
+  limit: number;
+  totalPages: number;
+}
+
 export interface DashboardStats {
   totalUsers: number;
   activeUsers: number;

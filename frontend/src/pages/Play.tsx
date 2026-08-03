@@ -14,6 +14,7 @@ import {
   Link2,
   Copy,
 } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import { ChessBoard } from '../components/chess/ChessBoard';
 import { BoardViewToggle } from '../components/chess/BoardViewToggle';
 import { GameClock } from '../components/chess/GameClock';
@@ -24,7 +25,9 @@ import { useSocket } from '../hooks/useSocket';
 import { useBoardView } from '../hooks/useBoardView';
 import { useAuth } from '../context/AuthContext';
 import type { Game, PlayerColor, TimeControl } from '../types/game.types';
+import type { TFunction } from 'i18next';
 import type { GameMoveEvent } from '../types/socket.types';
+import { translateResultReason } from '../i18n/resultReason';
 
 // three.js is a large dependency and only 3D players need it, so the whole 3D
 // board is split into its own chunk and fetched the first time it is selected.
@@ -35,28 +38,30 @@ const ChessBoard3D = lazy(() =>
 type LobbyMode = 'menu' | 'findingMatch' | 'awaitingFriend';
 type Side = 'white' | 'black' | 'random';
 
-const TIME_CONTROLS: { id: string; label: string; time: string; desc: string; value: TimeControl }[] = [
-  { id: 'bullet', label: 'Bullet', time: '1+0', desc: 'Lightning reflexes', value: { initial: 60, increment: 0 } },
-  { id: 'blitz', label: 'Blitz', time: '5+0', desc: 'Fast and sharp', value: { initial: 300, increment: 0 } },
-  { id: 'rapid', label: 'Rapid', time: '10+5', desc: 'Time to think', value: { initial: 600, increment: 5 } },
-  { id: 'classical', label: 'Classical', time: '30+10', desc: 'Deep strategy', value: { initial: 1800, increment: 10 } },
+const TIME_CONTROLS: { id: string; labelKey: string; time: string; descKey: string; value: TimeControl }[] = [
+  { id: 'bullet', labelKey: 'play.timeControls.bulletLabel', time: '1+0', descKey: 'play.timeControls.bulletDesc', value: { initial: 60, increment: 0 } },
+  { id: 'blitz', labelKey: 'play.timeControls.blitzLabel', time: '5+0', descKey: 'play.timeControls.blitzDesc', value: { initial: 300, increment: 0 } },
+  { id: 'rapid', labelKey: 'play.timeControls.rapidLabel', time: '10+5', descKey: 'play.timeControls.rapidDesc', value: { initial: 600, increment: 5 } },
+  { id: 'classical', labelKey: 'play.timeControls.classicalLabel', time: '30+10', descKey: 'play.timeControls.classicalDesc', value: { initial: 1800, increment: 10 } },
 ];
 
 const DIFFICULTIES = [
-  { level: 2, label: 'Beginner', elo: '~800' },
-  { level: 4, label: 'Casual', elo: '~1200' },
-  { level: 6, label: 'Advanced', elo: '~1600' },
-  { level: 9, label: 'Master', elo: '~2000' },
+  { level: 2, labelKey: 'play.difficulties.beginner', elo: '~800' },
+  { level: 4, labelKey: 'play.difficulties.casual', elo: '~1200' },
+  { level: 6, labelKey: 'play.difficulties.advanced', elo: '~1600' },
+  { level: 9, labelKey: 'play.difficulties.master', elo: '~2000' },
 ];
 
-function resultLabel(game: Game): string {
+function resultLabel(game: Game, t: TFunction): string {
   if (game.status !== 'completed') return '';
-  if (game.result === 'draw') return `Draw · ${game.resultReason?.replace(/_/g, ' ')}`;
-  const winner = game.result === 'white' ? 'White' : 'Black';
-  return `${winner} wins · ${game.resultReason?.replace(/_/g, ' ')}`;
+  const reason = translateResultReason(t, game.resultReason);
+  if (game.result === 'draw') return t('play.drawResult', { reason });
+  const winner = game.result === 'white' ? t('play.white') : t('play.black');
+  return t('play.winResult', { winner, reason });
 }
 
 export function Play() {
+  const { t } = useTranslation();
   const { gameId, inviteId } = useParams();
   const navigate = useNavigate();
   const { user } = useAuth();
@@ -82,6 +87,13 @@ export function Play() {
   const gameRef = useRef<Game | null>(null);
   gameRef.current = game;
 
+  // `t` changes identity on every language switch. loadGame is memoised on
+  // `user` alone, so it reads the translator through a ref instead — depending
+  // on `t` directly would re-fetch the game from the server each time the user
+  // changes language.
+  const tRef = useRef(t);
+  tRef.current = t;
+
   const loadGame = useCallback(async (id: string) => {
     setIsLoading(true);
     setError('');
@@ -99,10 +111,10 @@ export function Play() {
           );
         }
       } else {
-        setError(response.message || 'Game not found');
+        setError(response.message || tRef.current('play.gameNotFound'));
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to load game');
+      setError(err instanceof Error ? err.message : tRef.current('play.failedToLoadGame'));
     } finally {
       setIsLoading(false);
     }
@@ -231,10 +243,10 @@ export function Play() {
       if (response.success && response.data) {
         void navigate(`/play/${response.data.id}`);
       } else {
-        setError(response.message || 'Failed to start game');
+        setError(response.message || t('play.failedToStartGame'));
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to start game');
+      setError(err instanceof Error ? err.message : t('play.failedToStartGame'));
     } finally {
       setStartingGame(false);
     }
@@ -270,7 +282,7 @@ export function Play() {
       setInviteCopied(true);
       setTimeout(() => setInviteCopied(false), 2000);
     } catch {
-      setError('Could not copy link — please copy it manually');
+      setError(t('play.copyFailed'));
     }
   }
 
@@ -284,16 +296,16 @@ export function Play() {
         if (response.success && response.data) {
           setGame(response.data);
         } else {
-          setError(response.message || 'Illegal move');
+          setError(response.message || t('play.illegalMove'));
         }
       } else {
         const sent = emit('makeMove', { gameId: game.id, from, to, promotion });
         if (!sent) {
-          setError('Connection lost — reconnecting, please try your move again');
+          setError(t('play.connectionLost'));
         }
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to make move');
+      setError(err instanceof Error ? err.message : t('play.failedToMove'));
     }
   }
 
@@ -309,7 +321,7 @@ export function Play() {
           setGame(response.data);
         }
       } catch (err) {
-        setError(err instanceof Error ? err.message : 'Failed to resign');
+        setError(err instanceof Error ? err.message : t('play.failedToResign'));
       }
     } else {
       // PvP games are authoritative on the socket layer, so resigning must
@@ -327,7 +339,7 @@ export function Play() {
           <AnimatedBackground />
           <p className="text-crimson-400">{error}</p>
           <button onClick={() => void navigate('/play')} className="btn-ghost px-6 py-2.5 text-sm">
-            Back to lobby
+            {t('play.backToLobby')}
           </button>
         </div>
       );
@@ -338,7 +350,7 @@ export function Play() {
         <AnimatedBackground />
         <div className="flex items-center gap-3 text-ink-300">
           <Loader2 className="w-5 h-5 animate-spin text-accent-400" />
-          {joiningInvite ? 'Joining your friend’s game...' : 'Connecting...'}
+          {joiningInvite ? t('play.joiningFriend') : t('play.connecting')}
         </div>
       </div>
     );
@@ -352,7 +364,7 @@ export function Play() {
           <AnimatedBackground />
           <div className="flex items-center gap-3 text-ink-300">
             <Loader2 className="w-5 h-5 animate-spin text-accent-400" />
-            Loading game...
+            {t('play.loadingGame')}
           </div>
         </div>
       );
@@ -364,7 +376,7 @@ export function Play() {
           <AnimatedBackground />
           <p className="text-crimson-400">{error}</p>
           <button onClick={() => void navigate('/play')} className="btn-ghost px-6 py-2.5 text-sm">
-            Back to lobby
+            {t('play.backToLobby')}
           </button>
         </div>
       );
@@ -409,18 +421,22 @@ export function Play() {
 
           <aside className="space-y-5 animate-fade-up" style={{ animationDelay: '0.1s' }}>
             <div className="glass-card rounded-3xl p-6">
-              <h2 className="text-xs uppercase tracking-[0.2em] text-ink-400 mb-3">Game Status</h2>
+              <h2 className="text-xs uppercase tracking-[0.2em] text-ink-400 mb-3">{t('play.gameStatus')}</h2>
               {game.status === 'active' ? (
                 <p className={`font-serif text-2xl font-semibold ${isMyTurn ? 'text-accent-300' : 'text-ink-200'}`}>
-                  {isMyTurn ? 'Your turn' : `Waiting for ${game.currentTurn}`}
+                  {isMyTurn
+                    ? t('play.yourTurn')
+                    : t('play.waitingFor', {
+                        color: game.currentTurn === 'white' ? t('play.white') : t('play.black'),
+                      })}
                 </p>
               ) : (
-                <p className="font-serif text-2xl font-semibold text-ink-50">{resultLabel(game)}</p>
+                <p className="font-serif text-2xl font-semibold text-ink-50">{resultLabel(game, t)}</p>
               )}
               {opponentLeft && game.status === 'active' && (
                 <p className="mt-3 text-sm text-crimson-400 flex items-center gap-1.5">
                   <X className="w-3.5 h-3.5" />
-                  Your opponent disconnected
+                  {t('play.opponentDisconnected')}
                 </p>
               )}
               {error && <p className="mt-3 text-sm text-crimson-400">{error}</p>}
@@ -428,15 +444,15 @@ export function Play() {
 
             {game.timeControl && game.whiteTimeRemaining !== undefined && game.blackTimeRemaining !== undefined && (
               <div className="glass-card rounded-3xl p-6 space-y-3">
-                <h2 className="text-xs uppercase tracking-[0.2em] text-ink-400 mb-1">Clocks</h2>
+                <h2 className="text-xs uppercase tracking-[0.2em] text-ink-400 mb-1">{t('play.clocks')}</h2>
                 <GameClock
-                  label="White"
+                  label={t('play.white')}
                   secondsRemaining={game.whiteTimeRemaining}
                   isRunning={game.status === 'active' && game.currentTurn === 'white'}
                   isLow={game.whiteTimeRemaining <= 30}
                 />
                 <GameClock
-                  label="Black"
+                  label={t('play.black')}
                   secondsRemaining={game.blackTimeRemaining}
                   isRunning={game.status === 'active' && game.currentTurn === 'black'}
                   isLow={game.blackTimeRemaining <= 30}
@@ -445,9 +461,9 @@ export function Play() {
             )}
 
             <div className="glass-card rounded-3xl p-6">
-              <h2 className="text-xs uppercase tracking-[0.2em] text-ink-400 mb-3">Moves</h2>
+              <h2 className="text-xs uppercase tracking-[0.2em] text-ink-400 mb-3">{t('play.moves')}</h2>
               <ol className="max-h-72 overflow-y-auto space-y-1 font-mono text-sm text-ink-300 pr-1">
-                {game.moves.length === 0 && <li className="text-ink-500 font-sans">No moves yet</li>}
+                {game.moves.length === 0 && <li className="text-ink-500 font-sans">{t('play.noMoves')}</li>}
                 {game.moves.map((move, i) => (
                   <li key={i} className={i % 2 === 0 ? 'text-ink-200' : 'text-ink-400'}>
                     {i % 2 === 0 ? `${i / 2 + 1}. ` : ''}
@@ -463,7 +479,7 @@ export function Play() {
                 className="btn-danger w-full py-3 inline-flex items-center justify-center gap-2 text-sm"
               >
                 <Flag className="w-4 h-4" />
-                Resign
+                {t('play.resign')}
               </button>
             )}
             {game.status !== 'active' && (
@@ -472,7 +488,7 @@ export function Play() {
                 className="btn-gold w-full py-3 inline-flex items-center justify-center gap-2 text-sm"
               >
                 <ArrowLeft className="w-4 h-4" />
-                Back to lobby
+                {t('play.backToLobby')}
               </button>
             )}
           </aside>
@@ -494,12 +510,12 @@ export function Play() {
       <AnimatedBackground />
       <div className="max-w-7xl mx-auto">
         <div className="text-center mb-12">
-          <p className="text-xs uppercase tracking-[0.3em] text-accent-400 mb-3 animate-fade-up">Configure</p>
+          <p className="text-xs uppercase tracking-[0.3em] text-accent-400 mb-3 animate-fade-up">{t('play.configure')}</p>
           <h1 className="font-serif text-5xl sm:text-6xl font-semibold text-ink-50 animate-fade-up" style={{ animationDelay: '0.1s' }}>
-            Set the Board
+            {t('play.setTheBoard')}
           </h1>
           <p className="mt-4 text-ink-300 max-w-xl mx-auto animate-fade-up" style={{ animationDelay: '0.2s' }}>
-            Tailor every detail to your style, then sit down and play.
+            {t('play.setTheBoardSubtitle')}
           </p>
         </div>
 
@@ -514,10 +530,10 @@ export function Play() {
             <div className="flex justify-center mb-5">
               <Loader2 className="w-10 h-10 text-accent-400 animate-spin" />
             </div>
-            <h2 className="font-serif text-2xl font-semibold text-ink-50">Finding an opponent...</h2>
-            <p className="text-ink-400 text-sm mt-2">Hang tight, this usually only takes a moment.</p>
+            <h2 className="font-serif text-2xl font-semibold text-ink-50">{t('play.findingOpponent')}</h2>
+            <p className="text-ink-400 text-sm mt-2">{t('play.findingOpponentDesc')}</p>
             <button onClick={cancelMatchmaking} className="btn-ghost w-full py-3 mt-7 text-sm">
-              Cancel
+              {t('common.cancel')}
             </button>
           </div>
         ) : lobbyMode === 'awaitingFriend' ? (
@@ -527,9 +543,9 @@ export function Play() {
                 <Link2 className="w-7 h-7 text-accent-400" />
               </div>
             </div>
-            <h2 className="font-serif text-2xl font-semibold text-ink-50">Send this link to your friend</h2>
+            <h2 className="font-serif text-2xl font-semibold text-ink-50">{t('play.sendLinkTitle')}</h2>
             <p className="text-ink-400 text-sm mt-2">
-              The game starts as soon as they open it. Keep this tab open.
+              {t('play.sendLinkDesc')}
             </p>
 
             {inviteLink ? (
@@ -540,7 +556,7 @@ export function Play() {
                   className="btn-gold px-4 py-2.5 text-sm inline-flex items-center gap-1.5 shrink-0"
                 >
                   {inviteCopied ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
-                  {inviteCopied ? 'Copied' : 'Copy'}
+                  {inviteCopied ? t('play.copied') : t('play.copy')}
                 </button>
               </div>
             ) : (
@@ -550,28 +566,28 @@ export function Play() {
             )}
 
             <button onClick={cancelInvite} className="btn-ghost w-full py-3 mt-7 text-sm">
-              Cancel
+              {t('common.cancel')}
             </button>
           </div>
         ) : (
           <div className="grid lg:grid-cols-[1fr_380px] gap-8">
             <div className="space-y-6">
-              <Section icon={Clock} title="Time Control" delay={0.3}>
+              <Section icon={Clock} title={t('play.timeControl')} delay={0.3}>
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-                  {TIME_CONTROLS.map((t) => (
+                  {TIME_CONTROLS.map((tc) => (
                     <button
-                      key={t.id}
-                      onClick={() => setTimeControlId(t.id)}
+                      key={tc.id}
+                      onClick={() => setTimeControlId(tc.id)}
                       className={`relative p-4 rounded-2xl border text-left transition-all duration-300 ${
-                        timeControlId === t.id
+                        timeControlId === tc.id
                           ? 'border-accent-400 bg-accent-500/10'
                           : 'border-ink-700/50 bg-ink-900/30 hover:border-ink-600'
                       }`}
                     >
-                      <div className="font-serif text-2xl font-semibold text-ink-50">{t.label}</div>
-                      <div className="text-accent-300 font-mono text-sm mt-0.5">{t.time}</div>
-                      <div className="text-xs text-ink-400 mt-1">{t.desc}</div>
-                      {timeControlId === t.id && (
+                      <div className="font-serif text-2xl font-semibold text-ink-50">{t(tc.labelKey)}</div>
+                      <div className="text-accent-300 font-mono text-sm mt-0.5">{tc.time}</div>
+                      <div className="text-xs text-ink-400 mt-1">{t(tc.descKey)}</div>
+                      {timeControlId === tc.id && (
                         <span className="absolute top-3 right-3 w-5 h-5 rounded-full bg-accent-400 flex items-center justify-center animate-scale-in">
                           <Check className="w-3 h-3 text-ink-950" />
                         </span>
@@ -581,7 +597,7 @@ export function Play() {
                 </div>
               </Section>
 
-              <Section icon={Swords} title="AI Opponent" delay={0.4}>
+              <Section icon={Swords} title={t('play.aiOpponent')} delay={0.4}>
                 <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                   {DIFFICULTIES.map((d) => (
                     <button
@@ -593,8 +609,8 @@ export function Play() {
                           : 'border-ink-700/50 bg-ink-900/30 hover:border-ink-600'
                       }`}
                     >
-                      <div className="font-serif text-lg font-semibold text-ink-50">{d.label}</div>
-                      <div className="text-xs text-ink-400 mt-1">{d.elo} ELO</div>
+                      <div className="font-serif text-lg font-semibold text-ink-50">{t(d.labelKey)}</div>
+                      <div className="text-xs text-ink-400 mt-1">{t('play.elo', { elo: d.elo })}</div>
                       {difficulty === d.level && (
                         <span className="absolute top-3 right-3 w-5 h-5 rounded-full bg-accent-400 flex items-center justify-center animate-scale-in">
                           <Check className="w-3 h-3 text-ink-950" />
@@ -605,12 +621,12 @@ export function Play() {
                 </div>
               </Section>
 
-              <Section icon={ChessKingIcon} title="Your Side" delay={0.5}>
+              <Section icon={ChessKingIcon} title={t('play.yourSide')} delay={0.5}>
                 <div className="grid grid-cols-3 gap-3">
                   {([
-                    { id: 'white' as const, label: 'White', piece: { type: 'k' as const, color: 'w' as const } },
-                    { id: 'random' as const, label: 'Random', piece: null },
-                    { id: 'black' as const, label: 'Black', piece: { type: 'k' as const, color: 'b' as const } },
+                    { id: 'white' as const, label: t('play.white'), piece: { type: 'k' as const, color: 'w' as const } },
+                    { id: 'random' as const, label: t('play.random'), piece: null },
+                    { id: 'black' as const, label: t('play.black'), piece: { type: 'k' as const, color: 'b' as const } },
                   ]).map((s) => (
                     <button
                       key={s.id}
@@ -637,12 +653,18 @@ export function Play() {
               <div className="glass-card rounded-3xl p-6 animate-scale-in" style={{ animationDelay: '0.4s' }}>
                 <h3 className="text-xs uppercase tracking-[0.2em] text-ink-400 mb-4 flex items-center gap-2">
                   <Bot className="w-3.5 h-3.5" />
-                  Play vs AI
+                  {t('play.playVsAI')}
                 </h3>
                 <div className="space-y-2.5 mb-5">
-                  <SummaryRow label="Time" value={selectedTimeControl.label} />
-                  <SummaryRow label="Opponent" value={DIFFICULTIES.find((d) => d.level === difficulty)!.label} />
-                  <SummaryRow label="Side" value={side === 'random' ? 'Random' : side === 'white' ? 'White' : 'Black'} />
+                  <SummaryRow label={t('play.summaryTime')} value={t(selectedTimeControl.labelKey)} />
+                  <SummaryRow
+                    label={t('play.summaryOpponent')}
+                    value={t(DIFFICULTIES.find((d) => d.level === difficulty)!.labelKey)}
+                  />
+                  <SummaryRow
+                    label={t('play.summarySide')}
+                    value={side === 'random' ? t('play.random') : side === 'white' ? t('play.white') : t('play.black')}
+                  />
                 </div>
                 <button
                   onClick={() => void startAIGame()}
@@ -654,41 +676,41 @@ export function Play() {
                   ) : (
                     <PlayIcon className="w-5 h-5 transition-transform group-hover:scale-110" />
                   )}
-                  Start Game
+                  {t('play.startGame')}
                 </button>
               </div>
 
               <div className="glass-card rounded-3xl p-6 animate-scale-in" style={{ animationDelay: '0.5s' }}>
                 <h3 className="text-xs uppercase tracking-[0.2em] text-ink-400 mb-4 flex items-center gap-2">
                   <Users className="w-3.5 h-3.5" />
-                  Play vs Player
+                  {t('play.playVsPlayer')}
                 </h3>
                 <p className="text-ink-300 text-sm mb-5">
-                  Get matched instantly with another online player at {selectedTimeControl.label.toLowerCase()} time control.
+                  {t('play.matchmakingDesc', { timeControl: t(selectedTimeControl.labelKey) })}
                 </p>
                 <button
                   onClick={startMatchmaking}
                   disabled={!isConnected}
                   className="btn-ghost w-full py-3.5 inline-flex items-center justify-center gap-2 text-sm disabled:opacity-50 disabled:cursor-not-allowed"
                 >
-                  {isConnected ? 'Find Match' : 'Connecting...'}
+                  {isConnected ? t('play.findMatch') : t('play.connecting')}
                 </button>
               </div>
 
               <div className="glass-card rounded-3xl p-6 animate-scale-in" style={{ animationDelay: '0.6s' }}>
                 <h3 className="text-xs uppercase tracking-[0.2em] text-ink-400 mb-4 flex items-center gap-2">
                   <Link2 className="w-3.5 h-3.5" />
-                  Play a Friend
+                  {t('play.playFriend')}
                 </h3>
                 <p className="text-ink-300 text-sm mb-5">
-                  Get a shareable link and play with a friend at {selectedTimeControl.label.toLowerCase()} time control.
+                  {t('play.friendDesc', { timeControl: t(selectedTimeControl.labelKey) })}
                 </p>
                 <button
                   onClick={startInvite}
                   disabled={!isConnected}
                   className="btn-ghost w-full py-3.5 inline-flex items-center justify-center gap-2 text-sm disabled:opacity-50 disabled:cursor-not-allowed"
                 >
-                  {isConnected ? 'Create Invite Link' : 'Connecting...'}
+                  {isConnected ? t('play.createInviteLink') : t('play.connecting')}
                 </button>
               </div>
             </div>
@@ -725,6 +747,7 @@ function Section({
 
 /** Placeholder sized like the 3D board so switching views doesn't jump the layout. */
 function BoardLoading() {
+  const { t } = useTranslation();
   return (
     <div
       className="flex items-center justify-center rounded-lg bg-ink-900/60"
@@ -732,7 +755,7 @@ function BoardLoading() {
     >
       <div className="flex items-center gap-3 text-ink-400 text-sm">
         <Loader2 className="w-5 h-5 animate-spin text-accent-400" />
-        Loading 3D board...
+        {t('play.loading3D')}
       </div>
     </div>
   );
@@ -752,6 +775,7 @@ function ChessKingIcon({ className }: { className?: string }) {
 }
 
 function ResignConfirmModal({ onConfirm, onClose }: { onConfirm: () => void; onClose: () => void }) {
+  const { t } = useTranslation();
   return (
     <div
       className="fixed inset-0 z-[60] flex items-center justify-center p-4 animate-fade-in"
@@ -765,16 +789,16 @@ function ResignConfirmModal({ onConfirm, onClose }: { onConfirm: () => void; onC
         <div className="mx-auto w-12 h-12 rounded-2xl bg-crimson-500/15 flex items-center justify-center mb-5">
           <Flag className="w-5 h-5 text-crimson-400" />
         </div>
-        <h2 className="font-serif text-2xl font-semibold text-ink-50 mb-2">Resign this game?</h2>
+        <h2 className="font-serif text-2xl font-semibold text-ink-50 mb-2">{t('play.resignConfirmTitle')}</h2>
         <p className="text-ink-400 text-sm mb-7">
-          You'll forfeit the game immediately. This can't be undone.
+          {t('play.resignConfirmBody')}
         </p>
         <div className="flex gap-3">
           <button onClick={onClose} className="btn-ghost flex-1 py-3 text-sm">
-            Cancel
+            {t('common.cancel')}
           </button>
           <button onClick={onConfirm} className="btn-danger flex-1 py-3 text-sm">
-            Resign
+            {t('play.resign')}
           </button>
         </div>
       </div>

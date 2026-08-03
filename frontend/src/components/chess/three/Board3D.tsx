@@ -1,4 +1,4 @@
-import { useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
 import { Text } from '@react-three/drei';
 import * as THREE from 'three';
 import type { Square } from 'chess.js';
@@ -25,7 +25,30 @@ const DARK_SQUARE = '#9c6b3f';
 const BORDER_COLOR = '#3f3830';
 const LABEL_COLOR = '#b3aa97';
 
+/**
+ * Board-wide geometries and highlight materials are created once at module level
+ * rather than inline per square. Declaring them as JSX children would allocate a
+ * fresh geometry and material for every highlighted square on every position
+ * change, leaving the old ones for the GC and re-uploading to the GPU each time.
+ */
 const SQUARE_GEOMETRY = new THREE.BoxGeometry(1, 0.06, 1);
+const HIGHLIGHT_PLANE = new THREE.PlaneGeometry(1, 1);
+const TARGET_DOT = new THREE.CircleGeometry(0.17, 24);
+
+const HIGHLIGHT_ROTATION: [number, number, number] = [-Math.PI / 2, 0, 0];
+
+function highlightMaterial(opacity: number): THREE.MeshBasicMaterial {
+  return new THREE.MeshBasicMaterial({
+    color: '#f5a623',
+    transparent: true,
+    opacity,
+    depthWrite: false,
+  });
+}
+
+const LAST_MOVE_MATERIAL = highlightMaterial(0.28);
+const SELECTED_MATERIAL = highlightMaterial(0.45);
+const TARGET_MATERIAL = highlightMaterial(0.7);
 
 const FILES = ['a', 'b', 'c', 'd', 'e', 'f', 'g', 'h'];
 const RANKS = ['1', '2', '3', '4', '5', '6', '7', '8'];
@@ -63,6 +86,16 @@ export function Board3D({
     []
   );
 
+  // Toggling between 2D and 3D mounts and unmounts this board repeatedly, so the
+  // per-instance materials have to be released or each visit leaks a GPU program.
+  useEffect(
+    () => () => {
+      lightMaterial.dispose();
+      darkMaterial.dispose();
+    },
+    [lightMaterial, darkMaterial]
+  );
+
   return (
     <group>
       {/* Frame and body of the board */}
@@ -97,32 +130,35 @@ export function Board3D({
 
             {/* Highlights float just above the surface to avoid z-fighting. */}
             {isLastMove && (
-              <mesh position={[x, 0.002, z]} rotation={[-Math.PI / 2, 0, 0]}>
-                <planeGeometry args={[1, 1]} />
-                <meshBasicMaterial color="#f5a623" transparent opacity={0.28} depthWrite={false} />
-              </mesh>
+              <mesh
+                geometry={HIGHLIGHT_PLANE}
+                material={LAST_MOVE_MATERIAL}
+                position={[x, 0.002, z]}
+                rotation={HIGHLIGHT_ROTATION}
+              />
             )}
 
             {isSelected && (
-              <mesh position={[x, 0.003, z]} rotation={[-Math.PI / 2, 0, 0]}>
-                <planeGeometry args={[1, 1]} />
-                <meshBasicMaterial color="#f5a623" transparent opacity={0.45} depthWrite={false} />
-              </mesh>
+              <mesh
+                geometry={HIGHLIGHT_PLANE}
+                material={SELECTED_MATERIAL}
+                position={[x, 0.003, z]}
+                rotation={HIGHLIGHT_ROTATION}
+              />
             )}
 
             {isTarget && (
               <mesh
+                geometry={TARGET_DOT}
+                material={TARGET_MATERIAL}
                 position={[x, 0.004, z]}
-                rotation={[-Math.PI / 2, 0, 0]}
+                rotation={HIGHLIGHT_ROTATION}
                 onClick={(e) => {
                   if (!interactive) return;
                   e.stopPropagation();
                   onSquareClick(square);
                 }}
-              >
-                <circleGeometry args={[0.17, 24]} />
-                <meshBasicMaterial color="#f5a623" transparent opacity={0.7} depthWrite={false} />
-              </mesh>
+              />
             )}
           </group>
         );

@@ -77,3 +77,6 @@ Thumbs.db
 .yarn/build-state.yml
 .yarn/install-state.gz
 .pnp.*
+
+# Mobile client lives in its own repository (chess-mobile).
+chess-mobile/

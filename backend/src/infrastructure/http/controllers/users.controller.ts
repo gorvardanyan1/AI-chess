@@ -6,9 +6,11 @@ import { DeleteUserUseCase } from '../../../application/use-cases/user/DeleteUse
 import { GetDashboardStatsUseCase } from '../../../application/use-cases/user/GetDashboardStats.usecase';
 import { UserRepository } from '../../database/repositories/UserRepository';
 import { GameRepository } from '../../database/repositories/GameRepository';
+import { BlockedEmailRepository } from '../../database/repositories/BlockedEmailRepository';
 
 const userRepository = new UserRepository();
 const gameRepository = new GameRepository();
+const blockedEmailRepository = new BlockedEmailRepository();
 
 export class UsersController {
   static async getDashboardStats(_req: Request, res: Response): Promise<void> {
@@ -72,7 +74,7 @@ export class UsersController {
       const { id } = req.params;
       const updateData = req.body;
 
-      const useCase = new UpdateUserUseCase(userRepository);
+      const useCase = new UpdateUserUseCase(userRepository, blockedEmailRepository);
       const result = await useCase.execute(id, updateData);
 
       res.status(200).json({

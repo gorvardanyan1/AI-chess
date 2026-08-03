@@ -7,11 +7,16 @@ import { Login } from './pages/Login';
 import { Register } from './pages/Register';
 import { Dashboard } from './pages/Dashboard';
 import { Users } from './pages/Users';
+import { BlockedEmails } from './pages/BlockedEmails';
+import { Puzzles } from './pages/Puzzles';
+import { Levels } from './pages/Levels';
 import { Settings } from './pages/Settings';
 import { Play } from './pages/Play';
 import { HomePage } from './pages/HomePage';
 import { GamesPage } from './pages/GamesPage';
 import { HistoryPage } from './pages/HistoryPage';
+import { Profile } from './pages/Profile';
+import { Tutorial } from './pages/Tutorial';
 
 function PublicPage({ children }: { children: React.ReactNode }) {
   return (
@@ -58,11 +63,31 @@ function App() {
             }
           />
           <Route
+            path="/tutorial"
+            element={
+              <ProtectedRoute>
+                <PublicPage>
+                  <Tutorial />
+                </PublicPage>
+              </ProtectedRoute>
+            }
+          />
+          <Route
             path="/history"
             element={
               <ProtectedRoute>
                 <PublicPage>
                   <HistoryPage />
+                </PublicPage>
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/profile"
+            element={
+              <ProtectedRoute>
+                <PublicPage>
+                  <Profile />
                 </PublicPage>
               </ProtectedRoute>
             }
@@ -104,6 +129,36 @@ function App() {
               <ProtectedRoute requireAdmin>
                 <AdminLayout>
                   <Users />
+                </AdminLayout>
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/admin/levels"
+            element={
+              <ProtectedRoute requireAdmin>
+                <AdminLayout>
+                  <Levels />
+                </AdminLayout>
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/admin/puzzles"
+            element={
+              <ProtectedRoute requireAdmin>
+                <AdminLayout>
+                  <Puzzles />
+                </AdminLayout>
+              </ProtectedRoute>
+            }
+          />
+          <Route
+            path="/admin/blocked-emails"
+            element={
+              <ProtectedRoute requireAdmin>
+                <AdminLayout>
+                  <BlockedEmails />
                 </AdminLayout>
               </ProtectedRoute>
             }

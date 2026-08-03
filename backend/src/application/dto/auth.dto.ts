@@ -33,3 +33,7 @@ export interface ChangePasswordDTO {
   oldPassword: string;
   newPassword: string;
 }
+
+export interface UpdateProfileDTO {
+  username: string;
+}

@@ -1,9 +1,11 @@
 import { useState, useEffect, FormEvent } from 'react';
 import { apiService } from '../services/api.service';
 import { Save, Loader2, Check } from 'lucide-react';
+import { useTranslation } from 'react-i18next';
 import type { SiteSettings } from '../types/admin.types';
 
 export function Settings() {
+  const { t } = useTranslation();
   const [settings, setSettings] = useState<SiteSettings | null>(null);
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
@@ -21,7 +23,7 @@ export function Settings() {
         setSettings(response.data);
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to load settings');
+      setError(err instanceof Error ? err.message : t('admin.failedToLoadSettings'));
     } finally {
       setIsLoading(false);
     }
@@ -38,11 +40,11 @@ export function Settings() {
     try {
       const response = await apiService.updateSettings(settings);
       if (response.success) {
-        setSuccess('Settings saved successfully');
+        setSuccess(t('admin.settingsSaved'));
         setTimeout(() => setSuccess(''), 3000);
       }
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to save settings');
+      setError(err instanceof Error ? err.message : t('admin.failedToSaveSettings'));
     } finally {
       setIsSaving(false);
     }
@@ -57,28 +59,28 @@ export function Settings() {
     return (
       <div className="flex items-center gap-3 text-ink-300 py-20 justify-center">
         <Loader2 className="w-5 h-5 animate-spin text-accent-400" />
-        Loading settings...
+        {t('admin.loadingSettings')}
       </div>
     );
   }
 
   if (!settings) {
-    return <div className="text-crimson-400 py-20 text-center">Failed to load settings</div>;
+    return <div className="text-crimson-400 py-20 text-center">{t('admin.failedToLoadSettings')}</div>;
   }
 
   return (
     <div>
       <header className="mb-8 animate-fade-up">
-        <p className="text-xs uppercase tracking-[0.3em] text-accent-400 mb-2">Configure</p>
-        <h1 className="font-serif text-4xl font-semibold text-ink-50">Site Settings</h1>
-        <p className="text-ink-400 mt-1">Configure platform behavior and limits</p>
+        <p className="text-xs uppercase tracking-[0.3em] text-accent-400 mb-2">{t('admin.settingsEyebrow')}</p>
+        <h1 className="font-serif text-4xl font-semibold text-ink-50">{t('admin.settingsTitle')}</h1>
+        <p className="text-ink-400 mt-1">{t('admin.settingsSubtitle')}</p>
       </header>
 
       {error && (
         <div className="flex items-center justify-between gap-3 px-4 py-3 rounded-xl bg-crimson-500/10 border border-crimson-500/30 text-crimson-400 text-sm mb-6">
           <span>{error}</span>
           <button onClick={() => setError('')} className="text-crimson-300 hover:text-crimson-100 text-xs underline">
-            Dismiss
+            {t('common.dismiss')}
           </button>
         </div>
       )}
@@ -90,8 +92,8 @@ export function Settings() {
       )}
 
       <form onSubmit={(e) => void handleSubmit(e)} className="space-y-6">
-        <SettingsSection title="General">
-          <Field label="Site Name">
+        <SettingsSection title={t('admin.sectionGeneral')}>
+          <Field label={t('admin.siteName')}>
             <input
               type="text"
               required
@@ -100,7 +102,7 @@ export function Settings() {
               className={inputClass}
             />
           </Field>
-          <Field label="Site Description">
+          <Field label={t('admin.siteDescription')}>
             <textarea
               rows={3}
               value={settings.siteDescription}
@@ -110,29 +112,29 @@ export function Settings() {
           </Field>
         </SettingsSection>
 
-        <SettingsSection title="Access Control">
+        <SettingsSection title={t('admin.sectionAccess')}>
           <Toggle
-            label="Maintenance Mode"
-            desc="Restrict access to administrators only"
+            label={t('admin.maintenanceMode')}
+            desc={t('admin.maintenanceModeDesc')}
             value={settings.maintenanceMode}
             onChange={(v) => updateSettings({ maintenanceMode: v })}
           />
           <Toggle
-            label="Allow Registration"
-            desc="Enable new user sign-ups"
+            label={t('admin.allowRegistration')}
+            desc={t('admin.allowRegistrationDesc')}
             value={settings.allowRegistration}
             onChange={(v) => updateSettings({ allowRegistration: v })}
           />
           <Toggle
-            label="Require Email Verification"
-            desc="Users must verify email before playing"
+            label={t('admin.requireEmailVerification')}
+            desc={t('admin.requireEmailVerificationDesc')}
             value={settings.requireEmailVerification}
             onChange={(v) => updateSettings({ requireEmailVerification: v })}
           />
         </SettingsSection>
 
-        <SettingsSection title="Game Limits">
-          <Field label="Max Concurrent Games" hint="Maximum games a user can play simultaneously">
+        <SettingsSection title={t('admin.sectionGameLimits')}>
+          <Field label={t('admin.maxConcurrentGames')} hint={t('admin.maxConcurrentGamesHint')}>
             <input
               type="number"
               min={1}
@@ -145,9 +147,9 @@ export function Settings() {
           </Field>
         </SettingsSection>
 
-        <SettingsSection title="Default Time Control">
+        <SettingsSection title={t('admin.sectionTimeControl')}>
           <div className="grid grid-cols-2 gap-4">
-            <Field label="Initial Time (seconds)">
+            <Field label={t('admin.initialTime')}>
               <input
                 type="number"
                 min={60}
@@ -163,7 +165,7 @@ export function Settings() {
                 className={inputClass}
               />
             </Field>
-            <Field label="Increment (seconds)">
+            <Field label={t('admin.increment')}>
               <input
                 type="number"
                 min={0}
@@ -181,9 +183,9 @@ export function Settings() {
           </div>
         </SettingsSection>
 
-        <SettingsSection title="AI Difficulty Range">
+        <SettingsSection title={t('admin.sectionAIRange')}>
           <div className="grid grid-cols-3 gap-4">
-            <Field label="Minimum">
+            <Field label={t('admin.minimum')}>
               <input
                 type="number"
                 min={1}
@@ -196,7 +198,7 @@ export function Settings() {
                 className={inputClass}
               />
             </Field>
-            <Field label="Maximum">
+            <Field label={t('admin.maximum')}>
               <input
                 type="number"
                 min={1}
@@ -209,7 +211,7 @@ export function Settings() {
                 className={inputClass}
               />
             </Field>
-            <Field label="Default">
+            <Field label={t('admin.default')}>
               <input
                 type="number"
                 min={1}
@@ -234,7 +236,7 @@ export function Settings() {
             className="btn-gold px-7 py-3 inline-flex items-center gap-2 text-sm disabled:opacity-60 disabled:cursor-not-allowed"
           >
             {isSaving ? <Loader2 className="w-4 h-4 animate-spin" /> : <Save className="w-4 h-4" />}
-            {isSaving ? 'Saving...' : 'Save Settings'}
+            {isSaving ? t('common.saving') : t('admin.saveSettings')}
           </button>
         </div>
       </form>
