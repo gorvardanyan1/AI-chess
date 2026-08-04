@@ -29,7 +29,9 @@ export function PuzzleSolver({ puzzle, level, onSolved, onBack, onNext, hasNext 
   const { t, i18n } = useTranslation();
 
   const startFen = puzzle.fen ?? '';
-  const [fen, setFen] = useState(startFen);
+  // A puzzle solved earlier reopens on the position it was won in, not the
+  // start, so the board matches the "Solved!" panel beside it.
+  const [fen, setFen] = useState(puzzle.isSolved ? (puzzle.solvedFen ?? startFen) : startFen);
   const [plyIndex, setPlyIndex] = useState(0);
   const [feedback, setFeedback] = useState<Feedback>(
     // A puzzle already solved in a previous session opens in its solved state.
@@ -45,7 +47,7 @@ export function PuzzleSolver({ puzzle, level, onSolved, onBack, onNext, hasNext 
   // Switching puzzles must reset every bit of per-puzzle state, or the new
   // board inherits the previous puzzle's progress and feedback.
   useEffect(() => {
-    setFen(puzzle.fen ?? '');
+    setFen(puzzle.isSolved ? (puzzle.solvedFen ?? puzzle.fen ?? '') : (puzzle.fen ?? ''));
     setPlyIndex(0);
     setFeedback(puzzle.isSolved ? { kind: 'solved', unlockedNextLevel: false } : { kind: 'idle' });
     setShowHint(false);
@@ -53,7 +55,7 @@ export function PuzzleSolver({ puzzle, level, onSolved, onBack, onNext, hasNext 
     setError('');
     setAttempts(0);
     setLastMove(undefined);
-  }, [puzzle.id, puzzle.fen, puzzle.isSolved]);
+  }, [puzzle.id, puzzle.fen, puzzle.isSolved, puzzle.solvedFen]);
 
   const solved = feedback.kind === 'solved';
   const orientation = puzzle.solverColor;
@@ -146,15 +148,15 @@ export function PuzzleSolver({ puzzle, level, onSolved, onBack, onNext, hasNext 
 
   return (
     <div>
-      <button
-        onClick={onBack}
-        className="btn-ghost px-4 py-2 text-sm inline-flex items-center gap-2 mb-6"
-      >
-        <ArrowLeft className="w-4 h-4" />
-        {t('tutorial.backToPath')}
-      </button>
-
       <header className="mb-6">
+        <button
+          onClick={onBack}
+          className="btn-ghost px-3 py-1.5 text-xs inline-flex items-center gap-1.5 mb-5"
+        >
+          <ArrowLeft className="w-3.5 h-3.5 shrink-0" />
+          {t('tutorial.backToPath')}
+        </button>
+
         <p className="text-xs uppercase tracking-[0.3em] text-accent-400 mb-2">
           {resolveLocalized(level.title, i18n.language)}
         </p>
@@ -256,33 +258,36 @@ export function PuzzleSolver({ puzzle, level, onSolved, onBack, onNext, hasNext 
             )
           )}
 
-          {!solved && (
-            <button
-              type="button"
-              onClick={restart}
-              className="btn-ghost w-full px-3 py-2.5 text-xs flex items-center justify-center gap-2"
-            >
-              <RotateCcw className="w-3.5 h-3.5 shrink-0" />
-              {t('puzzles.restart')}
-            </button>
-          )}
+          {/* Primary action first, replay underneath it — a solved puzzle can
+              still be played again from the start. */}
+          {solved &&
+            (hasNext ? (
+              <button
+                type="button"
+                onClick={onNext}
+                className="btn-gold w-full px-4 py-3 text-sm flex items-center justify-center gap-2"
+              >
+                {t('tutorial.nextPuzzle')}
+                <ArrowRight className="w-4 h-4 shrink-0" />
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={onBack}
+                className="btn-gold w-full px-4 py-3 text-sm flex items-center justify-center gap-2"
+              >
+                {t('tutorial.backToPath')}
+              </button>
+            ))}
 
-          {solved && hasNext && (
-            <button
-              type="button"
-              onClick={onNext}
-              className="btn-gold w-full px-4 py-3 text-sm flex items-center justify-center gap-2"
-            >
-              {t('tutorial.nextPuzzle')}
-              <ArrowRight className="w-4 h-4 shrink-0" />
-            </button>
-          )}
-
-          {solved && !hasNext && (
-            <button type="button" onClick={onBack} className="btn-gold w-full px-4 py-3 text-sm">
-              {t('tutorial.backToPath')}
-            </button>
-          )}
+          <button
+            type="button"
+            onClick={restart}
+            className="btn-ghost w-full px-3 py-2.5 text-xs flex items-center justify-center gap-2"
+          >
+            <RotateCcw className="w-3.5 h-3.5 shrink-0" />
+            {t('puzzles.restart')}
+          </button>
         </aside>
       </div>
     </div>

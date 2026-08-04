@@ -34,6 +34,7 @@ async function createAdmin() {
       gamesDrawn: 0,
       isActive: true,
       isEmailVerified: true,
+      tokenVersion: 0,
     });
 
     await userRepository.create(admin);

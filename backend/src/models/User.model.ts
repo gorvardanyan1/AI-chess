@@ -12,6 +12,7 @@ export interface IUser extends Document {
   gamesDrawn: number;
   isActive: boolean;
   isEmailVerified: boolean;
+  tokenVersion: number;
   lastLoginAt?: Date;
   createdAt: Date;
   updatedAt: Date;
@@ -78,6 +79,14 @@ const UserSchema = new Schema<IUser>(
     isEmailVerified: {
       type: Boolean,
       default: false,
+    },
+    // Bumped on password change / forced sign-out to invalidate tokens minted
+    // earlier. Documents predating this field read back as 0, which matches
+    // the default baked into freshly issued tokens.
+    tokenVersion: {
+      type: Number,
+      default: 0,
+      min: 0,
     },
     lastLoginAt: {
       type: Date,

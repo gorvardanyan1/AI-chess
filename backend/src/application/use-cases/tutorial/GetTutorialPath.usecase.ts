@@ -19,6 +19,9 @@ export interface TutorialPuzzleDTO {
   isUnlocked: boolean;
   /** Only present once unlocked; the position would otherwise leak ahead. */
   fen?: string;
+  /** The final position, sent only for puzzles already solved, so reopening one
+   * shows how it ended instead of resetting to the start. */
+  solvedFen?: string;
   hasHint: boolean;
 }
 
@@ -97,6 +100,9 @@ export class GetTutorialPathUseCase {
           isSolved,
           isUnlocked,
           fen: isUnlocked ? puzzle.fen : undefined,
+          // Replaying the stored line is only a solution leak for a puzzle the
+          // learner has already finished, so it is gated on isSolved.
+          solvedFen: isSolved ? puzzle.fenAfter(puzzle.solutionLength) : undefined,
           hasHint: Object.keys(puzzle.hint).length > 0,
         };
       });

@@ -43,6 +43,7 @@ export class LoginUserUseCase {
       userId: user.id!,
       email: user.email,
       role: user.role,
+      tokenVersion: user.tokenVersion,
     };
 
     const accessToken = JwtService.generateAccessToken(payload);

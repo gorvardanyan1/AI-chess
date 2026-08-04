@@ -17,6 +17,10 @@ export interface UserProps {
   gamesDrawn: number;
   isActive: boolean;
   isEmailVerified: boolean;
+  /** Incremented to invalidate every token issued before the change (password
+   * change, forced sign-out). Tokens carry the version they were minted with
+   * and are rejected once it falls behind. */
+  tokenVersion: number;
   lastLoginAt?: Date;
   createdAt: Date;
   updatedAt: Date;
@@ -89,6 +93,10 @@ export class User {
     return this.props.isEmailVerified;
   }
 
+  get tokenVersion(): number {
+    return this.props.tokenVersion;
+  }
+
   get lastLoginAt(): Date | undefined {
     return this.props.lastLoginAt;
   }
@@ -113,8 +121,18 @@ export class User {
     return this.isAdmin() || this.isManager();
   }
 
+  /** Changing the password also revokes every existing session: if the account
+   * was compromised, the attacker's tokens must stop working the moment the
+   * real owner resets it. */
   updatePassword(newPassword: string): void {
     this.props.password = newPassword;
+    this.props.tokenVersion += 1;
+    this.props.updatedAt = new Date();
+  }
+
+  /** Revokes all outstanding tokens without touching credentials. */
+  revokeSessions(): void {
+    this.props.tokenVersion += 1;
     this.props.updatedAt = new Date();
   }
 

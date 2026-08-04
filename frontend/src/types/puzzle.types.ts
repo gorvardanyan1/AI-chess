@@ -119,6 +119,9 @@ export interface TutorialPuzzle {
   isSolved: boolean;
   isUnlocked: boolean;
   fen?: string;
+  /** Final position of an already-solved puzzle, so reopening it keeps the
+   * state it was won in. */
+  solvedFen?: string;
   hasHint: boolean;
 }
 

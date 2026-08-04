@@ -33,6 +33,9 @@
   .glass {
     @apply bg-ink-900/40 backdrop-blur-xl border border-ink-700/50;
   }
+  input.glass {
+    line-height: 1.25rem;
+  }
   .glass-card {
     @apply bg-gradient-to-br from-ink-800/60 to-ink-900/60 backdrop-blur-xl border border-ink-700/40;
   }
@@ -95,6 +98,18 @@
 }
 .piece-glow {
   filter: drop-shadow(0 0 8px rgba(245, 166, 35, 0.7));
+}
+
+/* Hide native password reveal icons so our custom eye toggle is the only one */
+input[type='password']::-ms-reveal,
+input[type='password']::-ms-clear {
+  display: none;
+}
+input[type='password']::-webkit-credentials-auto-fill-button {
+  visibility: hidden;
+  pointer-events: none;
+  position: absolute;
+  right: 0;
 }
 
 /* Focus visibility (accessibility, not present in the reference template) */

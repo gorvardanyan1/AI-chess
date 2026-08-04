@@ -1,6 +1,7 @@
 import { IUserRepository } from '../../../domain/repositories/IUserRepository';
 import { PasswordService } from '../../services/password.service';
 import { ChangePasswordDTO } from '../../dto/auth.dto';
+import { invalidateSessionCache } from '../../services/sessionVerifier.service';
 
 export class ChangePasswordUseCase {
   constructor(private userRepository: IUserRepository) {}
@@ -22,8 +23,13 @@ export class ChangePasswordUseCase {
     }
 
     const hashedPassword = await PasswordService.hash(dto.newPassword);
+    // Also bumps tokenVersion, revoking every session issued before this point.
     user.updatePassword(hashedPassword);
 
     await this.userRepository.update(user);
+
+    // The revocation must be immediate: a cached verification would otherwise
+    // keep honouring the attacker's access token for the rest of the TTL.
+    invalidateSessionCache(userId);
   }
 }

@@ -5,7 +5,7 @@ import {
   InterServerEvents,
   SocketData,
 } from '../types/socket.types';
-import { JwtService } from '../application/services/jwt.service';
+import { verifySession } from '../application/services/sessionVerifier.service';
 import { recordGameResult } from '../application/services/gameResult.service';
 import { Game } from '../domain/entities/Game.entity';
 import { GameRepository } from '../infrastructure/database/repositories/GameRepository';
@@ -98,15 +98,20 @@ export class SocketService {
         return;
       }
 
-      try {
-        const payload = JwtService.verifyAccessToken(token);
-        socket.data.userId = payload.userId;
-        socket.data.email = payload.email;
-        socket.data.role = payload.role;
-        next();
-      } catch {
-        next(new Error('Invalid or expired token'));
-      }
+      void (async (): Promise<void> => {
+        try {
+          // Same live check the HTTP layer performs: a socket outlives the
+          // request that opened it, so a banned account must be refused here
+          // too rather than trusting the claims inside the token.
+          const payload = await verifySession(token);
+          socket.data.userId = payload.userId;
+          socket.data.email = payload.email;
+          socket.data.role = payload.role;
+          next();
+        } catch (error) {
+          next(new Error(error instanceof Error ? error.message : 'Invalid or expired token'));
+        }
+      })();
     });
 
     this.io.on('connection', (socket: TypedSocket) => {

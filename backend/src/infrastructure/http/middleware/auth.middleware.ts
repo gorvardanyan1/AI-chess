@@ -1,5 +1,6 @@
 import { Request, Response, NextFunction } from 'express';
-import { JwtService, JwtPayload } from '../../../application/services/jwt.service';
+import { JwtPayload } from '../../../application/services/jwt.service';
+import { verifySession } from '../../../application/services/sessionVerifier.service';
 import { UserRole } from '../../../domain/entities/User.entity';
 
 declare global {
@@ -11,28 +12,30 @@ declare global {
 }
 
 export const authenticate = (req: Request, res: Response, next: NextFunction): void => {
-  try {
-    const authHeader = req.headers.authorization;
+  void (async (): Promise<void> => {
+    try {
+      const authHeader = req.headers.authorization;
 
-    if (!authHeader || !authHeader.startsWith('Bearer ')) {
+      if (!authHeader || !authHeader.startsWith('Bearer ')) {
+        res.status(401).json({
+          success: false,
+          message: 'No token provided',
+        });
+        return;
+      }
+
+      const token = authHeader.substring(7); // Remove 'Bearer ' prefix
+      // Resolves the token against current user state, so a banned, demoted,
+      // or signed-out account cannot keep using a token that has not expired.
+      req.user = await verifySession(token);
+      next();
+    } catch (error) {
       res.status(401).json({
         success: false,
-        message: 'No token provided',
+        message: error instanceof Error ? error.message : 'Invalid or expired token',
       });
-      return;
     }
-
-    const token = authHeader.substring(7); // Remove 'Bearer ' prefix
-    const payload = JwtService.verifyAccessToken(token);
-
-    req.user = payload;
-    next();
-  } catch (error) {
-    res.status(401).json({
-      success: false,
-      message: 'Invalid or expired token',
-    });
-  }
+  })();
 };
 
 export const requireRole = (...roles: UserRole[]) => {

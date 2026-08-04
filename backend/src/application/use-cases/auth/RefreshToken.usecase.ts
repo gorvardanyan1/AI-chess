@@ -15,11 +15,18 @@ export class RefreshTokenUseCase {
       throw new Error('User not found or inactive');
     }
 
+    // A revoked refresh token must not be able to mint fresh access tokens —
+    // otherwise a password change would only postpone the attacker's access.
+    if ((payload.tokenVersion ?? 0) !== user.tokenVersion) {
+      throw new Error('Session has been revoked, please sign in again');
+    }
+
     // Generate new tokens
     const newPayload = {
       userId: user.id!,
       email: user.email,
       role: user.role,
+      tokenVersion: user.tokenVersion,
     };
 
     const accessToken = JwtService.generateAccessToken(newPayload);

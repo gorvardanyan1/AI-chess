@@ -2,6 +2,7 @@ import { IUserRepository } from '../../../domain/repositories/IUserRepository';
 import { IBlockedEmailRepository } from '../../../domain/repositories/IBlockedEmailRepository';
 import { UpdateUserDTO, UserResponseDTO } from '../../dto/user.dto';
 import { UserRole } from '../../../domain/entities/User.entity';
+import { invalidateSessionCache } from '../../services/sessionVerifier.service';
 
 export class UpdateUserUseCase {
   constructor(
@@ -51,11 +52,18 @@ export class UpdateUserUseCase {
         user.activate();
       } else {
         user.deactivate();
+        // Deactivating only stops *future* checks from passing; bumping the
+        // token version also kills the refresh token, so a banned user cannot
+        // mint a fresh session from the one they already hold.
+        user.revokeSessions();
       }
     }
 
     // Save updated user
     const updatedUser = await this.userRepository.update(user);
+
+    // A ban or demotion must bite now, not when the verifier's cache expires.
+    invalidateSessionCache(userId);
 
     return {
       id: updatedUser.id!,

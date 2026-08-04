@@ -17,6 +17,8 @@ export class UserRepository implements IUserRepository {
       gamesDrawn: model.gamesDrawn,
       isActive: model.isActive,
       isEmailVerified: model.isEmailVerified,
+      // Documents created before tokenVersion existed have no value stored.
+      tokenVersion: model.tokenVersion ?? 0,
       lastLoginAt: model.lastLoginAt,
       createdAt: model.createdAt,
       updatedAt: model.updatedAt,
@@ -36,6 +38,7 @@ export class UserRepository implements IUserRepository {
       gamesDrawn: user.gamesDrawn,
       isActive: user.isActive,
       isEmailVerified: user.isEmailVerified,
+      tokenVersion: user.tokenVersion,
       lastLoginAt: user.lastLoginAt,
     });
 
@@ -117,6 +120,7 @@ export class UserRepository implements IUserRepository {
         gamesDrawn: user.gamesDrawn,
         isActive: user.isActive,
         isEmailVerified: user.isEmailVerified,
+        tokenVersion: user.tokenVersion,
         lastLoginAt: user.lastLoginAt,
       },
       { returnDocument: 'after' }

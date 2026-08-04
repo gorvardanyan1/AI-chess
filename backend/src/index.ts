@@ -2,6 +2,7 @@ import express, { Application } from 'express';
 import { createServer } from 'http';
 import { Server as SocketServer } from 'socket.io';
 import cors from 'cors';
+import helmet from 'helmet';
 import { config } from './config/env';
 import { database } from './config/database';
 import { SocketService } from './services/socket.service';
@@ -52,14 +53,21 @@ class App {
   }
 
   private setupMiddleware(): void {
+    // Sets the standard defensive response headers (HSTS, nosniff, frameguard,
+    // referrer policy, and friends). This is a JSON API with no HTML of its
+    // own, so the default CSP would only ever apply to error pages.
+    this.app.use(helmet());
+
     this.app.use(
       cors({
         origin: config.corsOrigin,
         credentials: true,
       })
     );
-    this.app.use(express.json());
-    this.app.use(express.urlencoded({ extended: true }));
+    // Bounded so an oversized body can't be used to pressure memory — every
+    // endpoint here takes small JSON documents.
+    this.app.use(express.json({ limit: '100kb' }));
+    this.app.use(express.urlencoded({ extended: true, limit: '100kb' }));
   }
 
   private setupRoutes(): void {

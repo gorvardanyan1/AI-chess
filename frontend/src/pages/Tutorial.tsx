@@ -56,7 +56,7 @@ export function Tutorial() {
 
   if (isLoading) {
     return (
-      <div className="max-w-5xl mx-auto px-5 sm:px-8 py-16">
+      <div className="max-w-5xl mx-auto px-5 sm:px-8 pt-24 pb-20">
         <div className="flex items-center gap-3 text-ink-300 py-20 justify-center">
           <Loader2 className="w-5 h-5 animate-spin text-accent-400" />
           {t('tutorial.loading')}
@@ -75,7 +75,7 @@ export function Tutorial() {
 
   if (active) {
     return (
-      <div className="max-w-5xl mx-auto px-5 sm:px-8 py-10">
+      <div className="max-w-5xl mx-auto px-5 sm:px-8 pt-24 pb-20">
         <PuzzleSolver
           key={active.puzzle.id}
           puzzle={active.puzzle}
@@ -97,7 +97,7 @@ export function Tutorial() {
   const percent = path && path.totalPuzzles > 0 ? Math.round((path.totalSolved / path.totalPuzzles) * 100) : 0;
 
   return (
-    <div className="max-w-5xl mx-auto px-5 sm:px-8 py-10 sm:py-14">
+    <div className="max-w-5xl mx-auto px-5 sm:px-8 pt-24 pb-20">
       <header className="mb-10">
         <p className="text-xs uppercase tracking-[0.3em] text-accent-400 mb-2">{t('puzzles.tutorial')}</p>
         <h1 className="font-serif text-4xl sm:text-5xl font-semibold text-ink-50">{t('tutorial.title')}</h1>

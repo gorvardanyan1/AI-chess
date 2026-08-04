@@ -6,6 +6,11 @@ export interface JwtPayload {
   userId: string;
   email: string;
   role: UserRole;
+  /** Session generation this token belongs to. Compared against the user's
+   * current tokenVersion so a password change or forced sign-out invalidates
+   * tokens that are still within their expiry window. Absent in tokens minted
+   * before this field existed, which read back as 0. */
+  tokenVersion?: number;
 }
 
 export class JwtService {

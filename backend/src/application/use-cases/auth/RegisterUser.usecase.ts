@@ -55,6 +55,7 @@ export class RegisterUserUseCase {
       gamesDrawn: 0,
       isActive: true,
       isEmailVerified: false,
+      tokenVersion: 0,
     });
 
     // Save user
@@ -65,6 +66,7 @@ export class RegisterUserUseCase {
       userId: savedUser.id!,
       email: savedUser.email,
       role: savedUser.role,
+      tokenVersion: savedUser.tokenVersion,
     };
 
     const accessToken = JwtService.generateAccessToken(payload);
