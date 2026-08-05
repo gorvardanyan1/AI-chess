@@ -1,5 +1,5 @@
 import type { User, SiteSettings, AuthResponse, ApiResponse, PaginatedResponse, DashboardStats, PublicStats, BlockedEmail, BlockedEmailList } from '../types/admin.types';
-import type { Game, CreateGameRequest, GameStatus } from '../types/game.types';
+import type { Game, CreateGameRequest, GameStatus, GameReview } from '../types/game.types';
 import type { Puzzle, PuzzleList, SavePuzzleRequest, CheckMoveResult, PuzzleDifficulty, Level, SaveLevelRequest, TutorialPath, TutorialMoveResult, LocalizedText } from '../types/puzzle.types';
 
 const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:3001/api';
@@ -8,6 +8,21 @@ export class UnauthorizedError extends Error {
   constructor(message = 'Session expired, please sign in again') {
     super(message);
     this.name = 'UnauthorizedError';
+  }
+}
+
+/** Why the server declined to produce an AI review. Lets the UI explain the
+ * situation ("game too short", "AI is offline") instead of showing a generic
+ * failure for a state the user can understand and act on. */
+export type ReviewUnavailableReason = 'not_configured' | 'not_finished' | 'too_short' | 'upstream';
+
+export class ReviewUnavailableError extends Error {
+  constructor(
+    message: string,
+    readonly reason: ReviewUnavailableReason
+  ) {
+    super(message);
+    this.name = 'ReviewUnavailableError';
   }
 }
 
@@ -358,6 +373,58 @@ class ApiService {
     const query = status ? `?status=${status}` : '';
     const response = await this.authedFetch(`/games/mine${query}`);
     return this.handleResponse<ApiResponse<Game[]>>(response);
+  }
+
+  // AI game review
+  /**
+   * Asks the server to review a finished game. Generation runs in the
+   * background, so this usually returns a `pending` review to poll.
+   */
+  async requestGameReview(gameId: string, locale: string): Promise<ApiResponse<GameReview>> {
+    const response = await this.authedFetch(
+      `/games/${gameId}/review?locale=${encodeURIComponent(locale)}`,
+      { method: 'POST' }
+    );
+    return this.handleReviewResponse(response);
+  }
+
+  /** Turns the server's "cannot review" replies into a typed error carrying
+   * the reason, so callers can explain the situation precisely. */
+  private async handleReviewResponse(response: Response): Promise<ApiResponse<GameReview>> {
+    if (response.status === 409 || response.status === 503 || response.status === 502) {
+      const body = await response
+        .json()
+        .catch(() => ({ message: 'AI review is unavailable', reason: 'upstream' }));
+      throw new ReviewUnavailableError(
+        body.message || 'AI review is unavailable',
+        (body.reason as ReviewUnavailableReason) || 'upstream'
+      );
+    }
+    return this.handleResponse<ApiResponse<GameReview>>(response);
+  }
+
+  /**
+   * Polls a review. Resolves to null when none has been requested yet, which
+   * is an ordinary state rather than an error worth throwing on.
+   */
+  async getGameReview(gameId: string, locale: string): Promise<GameReview | null> {
+    const response = await this.authedFetch(
+      `/games/${gameId}/review?locale=${encodeURIComponent(locale)}`
+    );
+    if (response.status === 404) {
+      return null;
+    }
+    const result = await this.handleResponse<ApiResponse<GameReview>>(response);
+    return result.data ?? null;
+  }
+
+  /** Clears a failed review and starts a fresh attempt. */
+  async retryGameReview(gameId: string, locale: string): Promise<ApiResponse<GameReview>> {
+    const response = await this.authedFetch(
+      `/games/${gameId}/review/retry?locale=${encodeURIComponent(locale)}`,
+      { method: 'POST' }
+    );
+    return this.handleReviewResponse(response);
   }
 
   // Public

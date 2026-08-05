@@ -20,5 +20,7 @@
     "noFallthroughCasesInSwitch": true
   },
   "include": ["src/**/*"],
-  "exclude": ["node_modules", "dist"]
+  // Tests are typechecked via `npm run type-check` (which uses tsconfig.test.json)
+  // but kept out of the shipped build.
+  "exclude": ["node_modules", "dist", "src/**/*.test.ts"]
 }

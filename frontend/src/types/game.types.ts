@@ -44,3 +44,50 @@ export interface CreateGameRequest {
   aiDifficulty?: number;
   timeControl?: TimeControl;
 }
+
+export type MoveQuality = 'best' | 'good' | 'inaccuracy' | 'mistake' | 'blunder';
+
+/** Reviews are generated in the background; `pending` means keep polling. */
+export type ReviewStatus = 'pending' | 'ready' | 'failed';
+
+export interface ReviewAccuracy {
+  accuracy: number;
+  averageCentipawnLoss: number;
+  best: number;
+  good: number;
+  inaccuracies: number;
+  mistakes: number;
+  blunders: number;
+}
+
+export interface ReviewMoveHighlight {
+  moveNumber: number;
+  color: PlayerColor;
+  san: string;
+  quality: MoveQuality;
+  centipawnLoss: number;
+  bestMoveSan?: string;
+  /** Position before the move, so the board can show the moment. */
+  fenBefore: string;
+  comment: string;
+}
+
+export interface GameReview {
+  gameId: string;
+  playerColor: PlayerColor;
+  locale: string;
+  status: ReviewStatus;
+  failureReason?: string;
+  summary: string;
+  strengths: string[];
+  weaknesses: string[];
+  recommendations: string[];
+  estimatedLevel?: string;
+  opening?: string;
+  openingAdvice?: string;
+  /** Absent until analysis completes. */
+  accuracy?: ReviewAccuracy;
+  opponentAccuracy?: ReviewAccuracy;
+  keyMoments: ReviewMoveHighlight[];
+  createdAt: string;
+}

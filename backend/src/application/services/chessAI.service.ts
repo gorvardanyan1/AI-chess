@@ -120,6 +120,94 @@ function evaluateBoard(chess: Chess): number {
   return score;
 }
 
+/**
+ * Static evaluation of a position in centipawns, from White's perspective
+ * (positive favours White). Exposed for post-game analysis, which grades
+ * played moves against the same yardstick the engine plays by.
+ */
+export function evaluatePosition(chess: Chess): number {
+  return evaluateBoard(chess);
+}
+
+/**
+ * Searches `chess` to the given depth and returns the score from White's
+ * perspective. Used by post-game analysis to judge a played move by the line
+ * it actually leads to rather than by the static value of the position.
+ */
+export function scorePosition(chess: Chess, depth: number): number {
+  if (depth <= 0 || chess.isGameOver()) {
+    return evaluateBoard(chess);
+  }
+  return minimax(chess, depth, -Infinity, Infinity, chess.turn() === 'w');
+}
+
+export interface RootSearchResult {
+  best: { san: string; from: string; to: string; score: number };
+  /** Score of every legal move at the root, keyed by SAN, all from White's
+   * perspective. Lets an analyser grade the move actually played without
+   * paying for a second search of the same position. */
+  scoreBySan: Map<string, number>;
+}
+
+/**
+ * Scores every legal move in `fen` at the given depth and reports the best.
+ *
+ * Note this deliberately searches each root move with a full window rather
+ * than narrowing alpha/beta as it goes: a review needs a usable score for the
+ * move the player actually chose, and root pruning would leave inferior moves
+ * with a bound instead of a value.
+ */
+export function searchRoot(fen: string, depth: number): RootSearchResult | null {
+  const chess = new Chess(fen);
+  // SAN-only here as well; the from/to squares are resolved once at the end,
+  // for the winning move alone, instead of for every legal move.
+  const moves = orderSanMoves(chess.moves());
+  if (moves.length === 0) return null;
+
+  const maximizing = chess.turn() === 'w';
+  let bestSan: string | null = null;
+  let bestScore = maximizing ? -Infinity : Infinity;
+  const scoreBySan = new Map<string, number>();
+
+  for (const san of moves) {
+    const played = chess.move(san);
+    const score = minimax(chess, depth - 1, -Infinity, Infinity, !maximizing);
+    chess.undo();
+
+    // chess.js normalises notation (e.g. a trailing '+' it did not expect), so
+    // the key comes from the applied move rather than from the input string.
+    scoreBySan.set(played.san, score);
+
+    if (maximizing ? score > bestScore : score < bestScore) {
+      bestScore = score;
+      bestSan = played.san;
+    }
+  }
+
+  if (!bestSan) return null;
+
+  const bestMove = chess.move(bestSan);
+  chess.undo();
+
+  return {
+    best: { san: bestMove.san, from: bestMove.from, to: bestMove.to, score: bestScore },
+    scoreBySan,
+  };
+}
+
+/**
+ * The engine's preferred move in `fen` at the given depth, with the resulting
+ * score from White's perspective. Unlike chooseMove this never blunders on
+ * purpose — reviews must judge against best play, not against the difficulty
+ * the opponent was set to.
+ */
+export function searchBestMove(
+  fen: string,
+  depth: number
+): { san: string; from: string; to: string; score: number } | null {
+  return searchRoot(fen, depth)?.best ?? null;
+}
+
 function minimax(
   chess: Chess,
   depth: number,
@@ -131,12 +219,16 @@ function minimax(
     return evaluateBoard(chess);
   }
 
-  const moves = chess.moves({ verbose: true });
+  // SAN strings rather than verbose move objects: chess.js builds the verbose
+  // form roughly twenty times slower, and inside the search only the SAN is
+  // needed to play the move. Ordering therefore works off the notation, which
+  // still identifies captures ('x'), promotions ('=') and checks ('+'/'#').
+  const moves = orderSanMoves(chess.moves());
 
   if (maximizing) {
     let best = -Infinity;
-    for (const move of moves) {
-      chess.move(move.san);
+    for (const san of moves) {
+      chess.move(san);
       best = Math.max(best, minimax(chess, depth - 1, alpha, beta, false));
       chess.undo();
       alpha = Math.max(alpha, best);
@@ -145,8 +237,8 @@ function minimax(
     return best;
   } else {
     let best = Infinity;
-    for (const move of moves) {
-      chess.move(move.san);
+    for (const san of moves) {
+      chess.move(san);
       best = Math.min(best, minimax(chess, depth - 1, alpha, beta, true));
       chess.undo();
       beta = Math.min(beta, best);
@@ -154,6 +246,30 @@ function minimax(
     }
     return best;
   }
+}
+
+/** Orders by SAN alone, so the hot path never builds verbose move objects.
+ * Coarser than the root ordering but enough to get forcing moves searched
+ * first, which is what drives the pruning. */
+function orderSanMoves(moves: string[]): string[] {
+  return [...moves].sort((a, b) => sanOrderScore(b) - sanOrderScore(a));
+}
+
+function sanOrderScore(san: string): number {
+  let score = 0;
+  if (san.includes('#')) score += 100000;
+  else if (san.includes('+')) score += 500;
+  if (san.includes('=')) score += 800;
+  if (san.includes('x')) {
+    // The captured piece is unknown without the board, so approximate by the
+    // capturing piece: a pawn capture is likelier to win material than a
+    // queen capture is. A SAN starting with a file letter is a pawn move —
+    // only an uppercase initial names a piece.
+    const initial = san[0];
+    const attacker = initial >= 'A' && initial <= 'Z' ? PIECE_VALUES[initial.toLowerCase()] : PIECE_VALUES.p;
+    score += 1000 - (attacker ?? 100) / 10;
+  }
+  return score;
 }
 
 /**

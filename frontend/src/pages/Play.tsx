@@ -18,11 +18,13 @@ import { useTranslation } from 'react-i18next';
 import { ChessBoard } from '../components/chess/ChessBoard';
 import { BoardViewToggle } from '../components/chess/BoardViewToggle';
 import { GameClock } from '../components/chess/GameClock';
+import { GameReviewPanel } from '../components/chess/GameReviewPanel';
 import { ChessPiece } from '../components/ChessPiece';
 import { AnimatedBackground } from '../components/AnimatedBackground';
 import { apiService } from '../services/api.service';
 import { useSocket } from '../hooks/useSocket';
 import { useBoardView } from '../hooks/useBoardView';
+import { useGameReview } from '../hooks/useGameReview';
 import { useAuth } from '../context/AuthContext';
 import type { Game, PlayerColor, TimeControl } from '../types/game.types';
 import type { TFunction } from 'i18next';
@@ -86,6 +88,11 @@ export function Play() {
 
   const gameRef = useRef<Game | null>(null);
   gameRef.current = game;
+
+  // Reviews only exist for finished games the user actually played in, so the
+  // hook stays idle until both are true.
+  const canReview = game?.status === 'completed' && myColor !== null;
+  const gameReview = useGameReview(game?.id, canReview);
 
   // `t` changes identity on every language switch. loadGame is memoised on
   // `user` alone, so it reads the translator through a ref instead — depending
@@ -441,6 +448,17 @@ export function Play() {
               )}
               {error && <p className="mt-3 text-sm text-crimson-400">{error}</p>}
             </div>
+
+            {canReview && (
+              <GameReviewPanel
+                review={gameReview.review}
+                isGenerating={gameReview.isGenerating}
+                error={gameReview.error}
+                unavailableReason={gameReview.unavailableReason}
+                onStart={gameReview.start}
+                onRetry={gameReview.retry}
+              />
+            )}
 
             {game.timeControl && game.whiteTimeRemaining !== undefined && game.blackTimeRemaining !== undefined && (
               <div className="glass-card rounded-3xl p-6 space-y-3">

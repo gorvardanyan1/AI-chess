@@ -13,6 +13,15 @@ interface EnvConfig {
     refreshSecret: string;
     refreshExpiresIn: string;
   };
+  gemini: {
+    /** Empty when unconfigured — AI features degrade to unavailable rather
+     * than crashing the boot, since the rest of the app works without them. */
+    apiKey: string;
+    model: string;
+    /** Hard ceiling on a single generateContent call, so a hung upstream
+     * cannot pin a request handler open indefinitely. */
+    timeoutMs: number;
+  };
 }
 
 const getEnvConfig = (): EnvConfig => {
@@ -67,6 +76,11 @@ const getEnvConfig = (): EnvConfig => {
       expiresIn: process.env.JWT_EXPIRES_IN || '1h',
       refreshSecret: jwtRefreshSecret,
       refreshExpiresIn: process.env.JWT_REFRESH_EXPIRES_IN || '30d',
+    },
+    gemini: {
+      apiKey: process.env.GEMINI_API_KEY?.trim() || '',
+      model: process.env.GEMINI_MODEL?.trim() || 'gemini-2.5-flash',
+      timeoutMs: parseInt(process.env.GEMINI_TIMEOUT_MS || '30000', 10),
     },
   };
 };
